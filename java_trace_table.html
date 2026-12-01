@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trace It: Java Trace Table Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F7FB; --surface:#FFFFFF; --ink:#18233A; --muted:#56637D; --line:#D3DCEA; --code-bg:#EEF2F8;
+  --accent:#2B55CC; --accent-ink:#FFFFFF; --hl:#FFF1C9; --hl-line:#E6B84A;
+  --ok:#1C7A44; --ok-bg:#E1F4E8; --bad:#B3261E; --bad-bg:#FBE4E1; --rev:#6A4BB8; --rev-bg:#EEE8FB;
+  --given-bg:#EEF2F8; --ghost:#8A97B0; --shadow:0 4px 14px rgba(24,35,58,.08);
+  --body:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F151E; --surface:#17202D; --ink:#E5EAF3; --muted:#9BA7BD; --line:#2B3748; --code-bg:#1E2938;
+    --accent:#8EAEFF; --accent-ink:#0F151E; --hl:#3A2F12; --hl-line:#9C7A24;
+    --ok:#74D79F; --ok-bg:#15301E; --bad:#FF8E85; --bad-bg:#3D1715; --rev:#BCA6F7; --rev-bg:#2B2448;
+    --given-bg:#1E2938; --ghost:#6E7D96; --shadow:0 4px 16px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F151E; --surface:#17202D; --ink:#E5EAF3; --muted:#9BA7BD; --line:#2B3748; --code-bg:#1E2938;
+  --accent:#8EAEFF; --accent-ink:#0F151E; --hl:#3A2F12; --hl-line:#9C7A24;
+  --ok:#74D79F; --ok-bg:#15301E; --bad:#FF8E85; --bad-bg:#3D1715; --rev:#BCA6F7; --rev-bg:#2B2448;
+  --given-bg:#1E2938; --ghost:#6E7D96; --shadow:0 4px 16px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 5rem)}
+html.big{font-size:125%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1.0625rem;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+code,.mono{font-family:var(--mono);font-size:.92em}
+
+/* Header */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{max-width:1320px;margin:0 auto;padding:.65rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:.85rem;flex-wrap:wrap}
+.hdr-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+h1{margin:0;font-size:1.3rem}
+.tag{color:var(--muted);font-size:.95rem}
+.theme-btn{padding:.38rem .75rem;font-size:.9rem;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem}
+.theme-btn:hover{border-color:var(--accent)}
+.theme-btn[aria-pressed="true"]{background:var(--code-bg);border-color:var(--accent);color:var(--accent)}
+
+main{max-width:1320px;margin:0 auto;padding:1.25rem 1.25rem 4rem}
+h2{font-size:1.2rem;margin:0 0 .5rem}
+p{margin:.4rem 0;max-width:72ch}
+
+/* Setup view */
+.setup{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.5rem;align-items:start}
+@media (max-width:900px){.setup{grid-template-columns:1fr}}
+label{font-weight:700;display:block;margin:.9rem 0 .3rem}
+.help{color:var(--muted);font-size:.92rem;margin:.1rem 0 .4rem}
+textarea,select{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:8px}
+textarea{width:100%;font-family:var(--mono);font-size:.92rem;line-height:1.55;padding:.7rem .8rem;tab-size:4;resize:vertical}
+#code{min-height:20rem}
+#start{min-height:5.5rem}
+select{padding:.45rem .6rem;max-width:100%}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:8px;padding:.5rem .95rem;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;gap:.4rem;transition:background .15s,border-color .15s,transform .05s}
+button:active:not(:disabled){transform:translateY(1px)}
+button.quiet{background:var(--surface);color:var(--accent)}
+button.quiet:hover:not(:disabled){background:var(--code-bg)}
+button.subtle{background:var(--bg);color:var(--ink);border-color:var(--line);font-weight:600;font-size:.92rem;padding:.45rem .8rem}
+button.subtle:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+button.subtle.active-pill{background:var(--code-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+kbd{font-family:var(--mono);font-size:.76em;font-weight:600;padding:.1rem .38rem;border-radius:4px;border:1px solid currentColor;opacity:.85;line-height:1.2}
+.row{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center;margin:1rem 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem 1.15rem}
+.side ol{padding-left:1.2rem;margin:.4rem 0}
+.side li{margin:.35rem 0}
+.side h3{font-size:1rem;margin:1rem 0 .3rem}
+.err{display:none;margin:.75rem 0;padding:.7rem .9rem;border-radius:8px;background:var(--bad-bg);color:var(--bad);font-weight:700}
+.err.show{display:block}
+.err .where{font-weight:400;display:block;margin-top:.2rem}
+
+/* Trace view */
+.trace{display:none;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1.5rem;align-items:start}
+.trace.show{display:grid}
+@media (max-width:1000px){.trace.show{grid-template-columns:1fr}}
+.codeview{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4.3rem);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.8rem 0;max-height:calc(100vh - 5.5rem);overflow:auto}
+@media (max-width:1000px){.codeview{position:static;max-height:none}}
+.codeview h3{font-size:.95rem;margin:0 1rem .4rem;color:var(--muted)}
+.cl{display:grid;grid-template-columns:3rem 1fr;font-family:var(--mono);font-size:.9rem;line-height:1.6;border-left:4px solid transparent}
+.cl .n{color:var(--muted);text-align:right;padding-right:.8rem;user-select:none}
+.cl .t{white-space:pre;padding-right:1rem}
+.cl.on{background:var(--hl);border-left-color:var(--hl-line)}
+.givenlist{margin:.2rem 1rem .8rem;padding:.5rem .7rem;background:var(--given-bg);border-radius:6px;font-family:var(--mono);font-size:.88rem;white-space:pre-wrap}
+
+/* Sticky control deck */
+.sticky-panel{
+  position:sticky;
+  top:calc(env(safe-area-inset-top,0px) + 4.3rem);
+  z-index:4;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:.85rem 1rem;
+  margin-bottom:1rem;
+  box-shadow:var(--shadow);
+}
+@media (max-width:1000px){
+  .sticky-panel{top:calc(env(safe-area-inset-top,0px) + 3.9rem)}
+}
+.modes{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;padding-bottom:.65rem;margin-bottom:.65rem;border-bottom:1px solid var(--line)}
+.mode-seg{display:inline-flex;border-radius:8px;overflow:hidden;border:1.5px solid var(--line);background:var(--bg)}
+.mode{border:none;border-radius:0;padding:.42rem .9rem;background:transparent;color:var(--ink);font-weight:700;font-size:.94rem}
+.mode + .mode{border-left:1px solid var(--line)}
+.mode:hover:not(.on){background:var(--code-bg)}
+.mode.on{background:var(--ink);color:var(--surface)}
+.toolbar{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:0 0 .65rem}
+.toolbar-spacer{flex:1 1 auto}
+
+/* Mode visibility */
+.show-only{display:none}
+body.showmode .show-only{display:block}
+body.showmode .showctl{display:flex}
+body.showmode .practice-only{display:none}
+.showval{display:none;font-family:var(--mono);font-weight:600;font-size:.98rem}
+body.showmode .cell .ctrl-row{display:none}
+body.showmode .showval{display:inline}
+body.showmode tr.future .cell,body.showmode tr.future .ghost{visibility:hidden}
+body.showmode tr.current td{background:var(--hl)}
+body.showmode tr.current .showval{color:var(--ink)}
+body.showmode tr.hidden-step{display:table-row}
+.showval.t{color:var(--ok)}
+.showval.f{color:var(--bad)}
+
+/* Narration card (Show me mode) */
+.narr{font-size:1.05rem;padding:.65rem .9rem;border-left:5px solid var(--hl-line);background:var(--bg);border-radius:8px;margin:0;min-height:2.8rem}
+.narr code{font-weight:600;background:var(--code-bg);padding:.08rem .32rem;border-radius:4px}
+
+/* Progress bar */
+.prog-row{display:flex;align-items:center;gap:.75rem;margin:.2rem 0 .6rem}
+.prog-track{flex:1;height:8px;background:var(--code-bg);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.prog-fill{height:100%;width:0%;background:var(--ok);border-radius:999px;transition:width .25s ease}
+.progress{color:var(--muted);font-size:.88rem;margin:0;white-space:nowrap;font-weight:700}
+
+/* Live current values strip */
+.curvals{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.45rem .6rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin-bottom:.6rem;font-size:.88rem}
+.curvals-label{color:var(--muted);font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em;margin-right:.2rem}
+.val-pill{font-family:var(--mono);font-size:.84rem;padding:.15rem .5rem;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);transition:background .2s,border-color .2s}
+.val-pill .vn{color:var(--muted)}
+.val-pill.changed{background:var(--hl);border-color:var(--hl-line);font-weight:600}
+.val-pill.empty-note{color:var(--muted);font-style:italic;border-style:dashed}
+
+/* Status banner */
+.status{margin:0;padding:.6rem .85rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:1.5em;font-size:.96rem}
+.status.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent;font-weight:700}
+.status.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent;font-weight:700}
+
+/* Trace table */
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;min-width:100%;font-size:.95rem}
+th,td{border-bottom:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:middle;white-space:nowrap}
+th{background:var(--surface);font-family:var(--mono);font-size:.88rem;color:var(--muted);border-bottom:2px solid var(--line)}
+th.var{color:var(--ink)}
+td.step,td.ln{color:var(--muted);font-family:var(--mono);font-size:.85rem}
+tr.start td{background:var(--given-bg)}
+tr.active td{background:var(--hl)}
+tr.hidden-step{display:none}
+td .given{font-family:var(--mono)}
+td .ghost{font-family:var(--mono);font-size:.88rem;color:var(--ghost);font-style:italic;user-select:none}
+
+/* Input cells & status icons */
+.cell{display:flex;flex-direction:column;gap:.18rem}
+.cell .lbl{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.ctrl-row{display:inline-flex;align-items:center;gap:.35rem}
+.cell input{font-family:var(--mono);font-size:.92rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:.32rem .5rem;min-width:6.5rem}
+.cell input.wide{min-width:11rem}
+.cell.ok input{border-color:var(--ok);background:var(--ok-bg);color:var(--ok);font-weight:600}
+.cell.bad input{border-color:var(--bad);background:var(--bad-bg)}
+.cell.rev input{border-color:var(--rev);background:var(--rev-bg);color:var(--rev);font-weight:600}
+
+/* Inline True / False segmented control */
+.tf-group{display:inline-flex;border-radius:7px;overflow:hidden;border:1.5px solid var(--line);background:var(--bg)}
+.tf-btn{border:none;border-radius:0;padding:.3rem .7rem;font-family:var(--mono);font-size:.88rem;font-weight:700;background:transparent;color:var(--ink);cursor:pointer;min-height:2rem}
+.tf-btn + .tf-btn{border-left:1px solid var(--line)}
+.tf-btn:hover:not(:disabled){background:var(--code-bg)}
+.tf-btn.selected{background:var(--accent);color:var(--accent-ink)}
+.cell.ok .tf-group{border-color:var(--ok)}
+.cell.ok .tf-btn.selected{background:var(--ok);color:#FFFFFF}
+.cell.bad .tf-group{border-color:var(--bad);background:var(--bad-bg)}
+.cell.bad .tf-btn.selected{background:var(--bad);color:#FFFFFF}
+.cell.rev .tf-group{border-color:var(--rev)}
+.cell.rev .tf-btn.selected{background:var(--rev);color:#FFFFFF}
+.tf-btn:disabled{opacity:.75;cursor:default}
+
+/* Colorblind-friendly status icon */
+.st-icon{display:inline-flex;align-items:center;justify-content:center;width:1.35rem;height:1.35rem;border-radius:50%;font-size:.82rem;font-weight:700;flex-shrink:0;visibility:hidden}
+.cell.ok .st-icon{visibility:visible;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
+.cell.bad .st-icon{visibility:visible;background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
+.cell.rev .st-icon{visibility:visible;background:var(--rev-bg);color:var(--rev);border:1px solid var(--rev)}
+
+.guided-footer{padding:.65rem .9rem;text-align:center;font-size:.9rem;color:var(--muted);background:var(--bg);border-top:1px solid var(--line)}
+.guided-footer.hidden{display:none}
+
+.console{font-family:var(--mono);font-size:.9rem;background:#111827;color:#E5EAF3;border-radius:8px;padding:.8rem 1rem;white-space:pre-wrap;min-height:2.5rem;margin-top:.5rem}
+.warn{margin:.6rem 0;padding:.6rem .85rem;border-radius:8px;background:var(--hl);border:1px solid var(--hl-line);font-size:.95rem}
+details.supported{margin-top:1rem}
+details.supported summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <h1>Trace It</h1>
+      <span class="tag">Practice trace tables for any AP CSA Java code segment</span>
+    </div>
+    <div class="hdr-actions">
+      <button type="button" class="theme-btn" id="bigtext" aria-pressed="false">A+ Bigger text</button>
+      <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle dark or light theme">☾ Dark</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="setup" id="setup">
+  <div>
+    <h2>1. Paste your code</h2>
+    <label for="example">Start from an example (optional)</label>
+    <select id="example"><option value="">Choose an example…</option></select>
+
+    <label for="start">Starting values</label>
+    <p class="help">Variables that already have values before the code runs, like in an FRQ. Write them as Java. Leave this empty if the code declares everything itself.</p>
+    <textarea id="start" spellcheck="false" placeholder='int colWidth = 5;&#10;String text = "ab";'></textarea>
+
+    <label for="code">Code to trace</label>
+    <textarea id="code" spellcheck="false" placeholder="int sum = 0;&#10;for (int i = 1; i &lt;= 3; i++)&#10;{&#10;    sum += i;&#10;}&#10;System.out.println(sum);"></textarea>
+
+    <div class="err" id="err" role="alert"></div>
+    <div class="row">
+      <button type="button" id="build">Build my trace table</button>
+      <button type="button" class="subtle" id="shareSetup">Copy shareable link</button>
+    </div>
+  </div>
+
+  <aside class="side">
+    <h2>How it works</h2>
+    <ol>
+      <li>Paste a code segment and give any starting values.</li>
+      <li><b>Practice mode:</b> Fill in each box—the new value, whether a check is true or false, or what prints—then press <b>Check my answers</b> (or <kbd>Enter ↵</kbd>) for instant hints.</li>
+      <li><b>Show me mode:</b> Stuck or learning a new pattern? Switch to <b>Show me</b> to step through the code with plain-English narration and Play/Pause.</li>
+    </ol>
+    <h3>Tips</h3>
+    <ol>
+      <li><b>Keyboard shortcuts:</b> Press <kbd>Enter</kbd> to check your answer and jump to the next step. On True/False checks, press <kbd>T</kbd> or <kbd>F</kbd>.</li>
+      <li>Strings can be typed with or without quotes.</li>
+      <li><b>Guided mode</b> reveals one row at a time so an early mistake doesn't snowball. Toggle <b>Show all rows</b> whenever you prefer the full table.</li>
+      <li>Use the <b>Current values</b> bar and gray ghosted values to see what each variable holds right now.</li>
+    </ol>
+    <details class="supported">
+      <summary>What Java can it trace?</summary>
+      <p><code>int</code>, <code>double</code>, <code>boolean</code>, <code>char</code> and <code>String</code> variables; <code>if</code>/<code>else</code>; <code>for</code>, <code>while</code>, <code>do</code> and for-each loops; <code>break</code> and <code>continue</code>; arrays and 2D arrays; <code>ArrayList</code>; the <code>String</code> methods <code>length</code>, <code>substring</code>, <code>indexOf</code>, <code>equals</code>, <code>compareTo</code>, <code>charAt</code> and more; <code>Math</code> methods; casts; and <code>System.out.print</code>/<code>println</code>.</p>
+      <p>Not yet: writing your own classes or methods, and <code>Math.random()</code>, which gives a different answer every run.</p>
+    </details>
+  </aside>
+</section>
+
+<section class="trace" id="trace">
+  <div class="codeview" id="codeview" aria-label="Code being traced"></div>
+  <div>
+    <div class="sticky-panel">
+      <div class="modes">
+        <div class="mode-seg" role="group" aria-label="Trace mode">
+          <button type="button" class="mode on" id="mode-practice" aria-pressed="true">Practice</button>
+          <button type="button" class="mode" id="mode-show" aria-pressed="false">Show me</button>
+        </div>
+        <span class="toolbar-spacer"></span>
+        <button type="button" class="subtle" id="shareTrace">Share link</button>
+        <button type="button" class="subtle" id="edit">Edit code</button>
+      </div>
+
+      <div class="toolbar practice-only">
+        <button type="button" id="check">Check my answers <kbd>↵</kbd></button>
+        <button type="button" class="quiet" id="reveal">Show this answer</button>
+        <button type="button" class="subtle active-pill" id="guidedToggle" aria-pressed="true">One step at a time</button>
+        <span class="toolbar-spacer"></span>
+        <button type="button" class="subtle" id="resetBtn">Reset</button>
+      </div>
+
+      <div class="toolbar show-only showctl">
+        <button type="button" id="s-back" aria-label="Back one step">◀ Back</button>
+        <button type="button" id="s-next">Next step ▶</button>
+        <button type="button" class="quiet" id="s-play">Play</button>
+        <button type="button" class="subtle" id="s-reset">Start over</button>
+        <button type="button" class="subtle" id="s-all">Show all</button>
+        <span class="toolbar-spacer"></span>
+        <span class="progress" id="s-count"></span>
+      </div>
+
+      <div class="prog-row">
+        <div class="prog-track" aria-hidden="true"><div class="prog-fill" id="progFill"></div></div>
+        <p class="progress" id="progress"></p>
+      </div>
+
+      <div class="curvals" id="curvals" aria-label="Current variable values"></div>
+
+      <div class="status practice-only" id="status" role="status">Start at the first row. Each row is one step of the code.</div>
+      <div class="narr show-only" id="narr" aria-live="polite"></div>
+    </div>
+
+    <div id="warns"></div>
+    <div class="tablewrap">
+      <table id="table"></table>
+      <div class="guided-footer practice-only" id="guidedFooter"></div>
+    </div>
+    <h2 style="margin-top:1.25rem">Output</h2>
+    <div class="console" id="console" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* =====================================================================
+   A small Java interpreter for the AP CSA subset, built for tracing.
+   ===================================================================== */
+function JErr(msg, line, kind){ this.message = msg; this.line = line; this.kind = kind || "compile"; }
+
+var I = function(v){ return {k:"int", v: v | 0}; };
+var D = function(v){ return {k:"double", v: v}; };
+var B = function(v){ return {k:"boolean", v: !!v}; };
+var S = function(v){ return {k:"String", v: v}; };
+var C = function(ch){ return {k:"char", v: typeof ch === "number" ? ch : ch.charCodeAt(0)}; };
+var NULL = {k:"null"};
+
+function esc(c){ var m = {n:"\n", t:"\t", '"':'"', "'":"'", "\\":"\\", r:"\r", "0":"\0"}; return m[c] !== undefined ? m[c] : c; }
+
+function tokenize(src){
+  var toks = [], i = 0, line = 1;
+  var ops = ["<<=",">>=","++","--","+=","-=","*=","/=","%=","==","!=","<=",">=","&&","||"];
+  while (i < src.length){
+    var c = src[i];
+    if (c === "\n"){ line++; i++; continue; }
+    if (/\s/.test(c)){ i++; continue; }
+    if (c === "/" && src[i+1] === "/"){ while (i < src.length && src[i] !== "\n") i++; continue; }
+    if (c === "/" && src[i+1] === "*"){ i += 2; while (i < src.length && !(src[i] === "*" && src[i+1] === "/")){ if (src[i] === "\n") line++; i++; } i += 2; continue; }
+    var start = i;
+    if (/[A-Za-z_$]/.test(c)){
+      while (i < src.length && /[A-Za-z0-9_$]/.test(src[i])) i++;
+      toks.push({t:"id", v:src.slice(start, i), line:line, pos:start, end:i}); continue;
+    }
+    if (/[0-9]/.test(c) || (c === "." && /[0-9]/.test(src[i+1] || ""))){
+      while (i < src.length && /[0-9_]/.test(src[i])) i++;
+      var dbl = false;
+      if (src[i] === "." && /[0-9]/.test(src[i+1] || "")){ dbl = true; i++; while (/[0-9_]/.test(src[i] || "")) i++; }
+      if (/[eE]/.test(src[i] || "")){ dbl = true; i++; if (/[+-]/.test(src[i] || "")) i++; while (/[0-9_]/.test(src[i] || "")) i++; }
+      var txt = src.slice(start, i).replace(/_/g, "");
+      if (/[dDfF]/.test(src[i] || "")){ dbl = true; i++; } else if (/[lL]/.test(src[i] || "")) i++;
+      toks.push({t:"num", v:Number(txt), dbl:dbl, line:line, pos:start, end:i}); continue;
+    }
+    if (c === '"'){
+      i++; var s = "";
+      while (i < src.length && src[i] !== '"'){
+        if (src[i] === "\n") throw new JErr('A String is missing its closing " mark.', line);
+        if (src[i] === "\\"){ i++; s += esc(src[i]); } else s += src[i];
+        i++;
+      }
+      if (i >= src.length) throw new JErr('A String is missing its closing " mark.', line);
+      i++; toks.push({t:"str", v:s, line:line, pos:start, end:i}); continue;
+    }
+    if (c === "'"){
+      i++; var ch;
+      if (src[i] === "\\"){ i++; ch = esc(src[i]); } else ch = src[i];
+      i++;
+      if (src[i] !== "'") throw new JErr("A char needs exactly one character between ' marks. Use \" \" for a String.", line);
+      i++; toks.push({t:"char", v:ch, line:line, pos:start, end:i}); continue;
+    }
+    var op = null;
+    for (var k = 0; k < ops.length; k++){ if (src.startsWith(ops[k], i)){ op = ops[k]; break; } }
+    if (!op) op = c;
+    if ("+-*/%=<>!&|?:;,.(){}[]".indexOf(op[0]) < 0) throw new JErr('The character "' + c + '" doesn’t belong here.', line);
+    i += op.length; toks.push({t:"op", v:op, line:line, pos:start, end:i});
+  }
+  toks.push({t:"eof", v:"", line:line, pos:src.length, end:src.length});
+  return toks;
+}
+
+var PRIM = {"int":1,"double":1,"boolean":1,"char":1,"long":1,"float":1,"short":1,"byte":1};
+var TYPE_NAMES = {"int":1,"double":1,"boolean":1,"char":1,"long":1,"float":1,"short":1,"byte":1,"String":1,"Integer":1,"Double":1,"Boolean":1,"Character":1,"Long":1,"ArrayList":1,"List":1,"var":1};
+
+function Parser(toks){ this.t = toks; this.i = 0; }
+Parser.prototype = {
+  peek: function(o){ return this.t[this.i + (o || 0)]; },
+  next: function(){ return this.t[this.i++]; },
+  is: function(v, o){ var k = this.peek(o); return (k.t === "op" || k.t === "id") && k.v === v; },
+  accept: function(v){ return this.is(v) ? this.next() : null; },
+  expect: function(v, what){
+    if (this.is(v)) return this.next();
+    var k = this.peek();
+    throw new JErr("Expected " + (what || '"' + v + '"') + " here" + (k.t === "eof" ? ", but the code ended." : ', but found "' + k.v + '".'), k.line);
+  },
+  expectSemi: function(){
+    if (this.is(";")){ this.next(); return; }
+    var prev = this.t[this.i - 1] || this.peek();
+    throw new JErr("Missing a semicolon ; at the end of this line.", prev.line);
+  },
+  mk: function(n, st){ n.pos = st.pos; n.end = this.t[this.i - 1].end; return n; },
+  program: function(){ var body = []; while (this.peek().t !== "eof") body.push(this.statement()); return {k:"block", body:body, line:1, top:true}; },
+  tryType: function(){
+    var save = this.i, k = this.peek();
+    if (k.t !== "id" || !TYPE_NAMES[k.v]) return null;
+    this.next(); var generic = null;
+    if (this.is("<")){
+      this.next();
+      if (this.is(">")){ this.next(); generic = ""; }
+      else { var g = this.tryType(); if (!g || !this.accept(">")){ this.i = save; return null; } generic = g.name; }
+    }
+    var dims = 0;
+    while (this.is("[") && this.is("]", 1)){ this.next(); this.next(); dims++; }
+    return {name:k.v, generic:generic, dims:dims};
+  },
+  isDeclStart: function(){
+    var save = this.i; this.accept("final");
+    var ty = this.tryType();
+    var ok = !!ty && this.peek().t === "id";
+    this.i = save; return ok;
+  },
+  statement: function(){
+    var k = this.peek();
+    if (this.is("{")) return this.block();
+    if (this.is(";")){ this.next(); return {k:"empty", line:k.line}; }
+    if (k.t === "id"){
+      switch (k.v){
+        case "if": { this.next(); this.expect("("); var c = this.expr(); this.expect(")"); var th = this.statement(); var el = null; if (this.accept("else")) el = this.statement(); return {k:"if", cond:c, then:th, els:el, line:k.line}; }
+        case "while": { this.next(); this.expect("("); var c2 = this.expr(); this.expect(")"); return {k:"while", cond:c2, body:this.statement(), line:k.line}; }
+        case "do": { this.next(); var b = this.statement(); this.expect("while"); this.expect("("); var c3 = this.expr(); this.expect(")"); this.expectSemi(); return {k:"do", cond:c3, body:b, line:k.line, condLine:c3.line}; }
+        case "for": return this.forStmt();
+        case "break": this.next(); this.expectSemi(); return {k:"break", line:k.line};
+        case "continue": this.next(); this.expectSemi(); return {k:"continue", line:k.line};
+        case "return": { this.next(); var e = null; if (!this.is(";")) e = this.expr(); this.expectSemi(); return {k:"return", e:e, line:k.line}; }
+        case "else": throw new JErr('This "else" has no "if" right before it. Check your braces { }.', k.line);
+        case "class": case "public": case "private": case "static": case "void": case "import":
+          throw new JErr("Paste just the code segment, not a whole class or method. Writing your own classes and methods isn’t supported yet.", k.line);
+      }
+      if (this.isDeclStart()){ var d = this.decl(); this.expectSemi(); return d; }
+    }
+    var ex = this.expr(); this.expectSemi();
+    return {k:"expr", e:ex, line:k.line};
+  },
+  block: function(){ var st = this.expect("{"); var body = []; while (!this.is("}")){ if (this.peek().t === "eof") throw new JErr("A { is missing its closing }.", st.line); body.push(this.statement()); } this.next(); return {k:"block", body:body, line:st.line}; },
+  decl: function(){
+    var line = this.peek().line; this.accept("final");
+    var ty = this.tryType(), vars = [];
+    do {
+      var nt = this.next();
+      if (nt.t !== "id") throw new JErr("Expected a variable name here.", nt.line);
+      var dims = ty.dims;
+      while (this.is("[") && this.is("]", 1)){ this.next(); this.next(); dims++; }
+      var init = null;
+      if (this.accept("=")) init = this.is("{") ? this.arrayInit() : this.expr();
+      vars.push({name:nt.v, init:init, line:nt.line, type:{name:ty.name, generic:ty.generic, dims:dims}});
+    } while (this.accept(","));
+    return {k:"decl", vars:vars, line:line};
+  },
+  arrayInit: function(){
+    var st = this.expect("{"), items = [];
+    if (!this.is("}")){ do { if (this.is("}")) break; items.push(this.is("{") ? this.arrayInit() : this.expr()); } while (this.accept(",")); }
+    this.expect("}"); return {k:"arrlit", items:items, line:st.line};
+  },
+  forStmt: function(){
+    var line = this.next().line; this.expect("(");
+    var save = this.i; this.accept("final"); var ty = this.tryType();
+    if (ty && this.peek().t === "id" && this.is(":", 1)){
+      var name = this.next().v; this.next(); var iter = this.expr(); this.expect(")");
+      return {k:"foreach", type:ty, name:name, iter:iter, body:this.statement(), line:line};
+    }
+    this.i = save;
+    var init = [];
+    if (!this.is(";")){
+      if (this.isDeclStart()) init = [this.decl()];
+      else { do { init.push({k:"expr", e:this.expr(), line:line}); } while (this.accept(",")); }
+    }
+    this.expect(";", "a semicolon ; after the start of the for loop");
+    var cond = null; if (!this.is(";")) cond = this.expr();
+    this.expect(";", "a semicolon ; after the loop check");
+    var upd = []; if (!this.is(")")){ do { upd.push(this.expr()); } while (this.accept(",")); }
+    this.expect(")");
+    return {k:"for", init:init, cond:cond, upd:upd, body:this.statement(), line:line};
+  },
+  expr: function(){ return this.assign(); },
+  assign: function(){
+    var st = this.peek(), left = this.ternary(), k = this.peek();
+    if (k.t === "op" && ["=","+=","-=","*=","/=","%="].indexOf(k.v) >= 0){
+      this.next();
+      if (["var","index"].indexOf(left.k) < 0) throw new JErr("Only a variable or an array element can go on the left side of " + k.v + ".", k.line);
+      var right = this.assign();
+      return this.mk({k:"assign", op:k.v, target:left, value:right, line:k.line}, st);
+    }
+    return left;
+  },
+  ternary: function(){
+    var st = this.peek(), c = this.bin(0);
+    if (this.accept("?")){ var a = this.assign(); this.expect(":"); var b = this.assign(); return this.mk({k:"tern", c:c, a:a, b:b, line:st.line}, st); }
+    return c;
+  },
+  LEVELS: [["||"],["&&"],["==","!="],["<","<=",">",">="],["+","-"],["*","/","%"]],
+  bin: function(lv){
+    if (lv >= this.LEVELS.length) return this.unary();
+    var st = this.peek(), l = this.bin(lv + 1), ops = this.LEVELS[lv];
+    while (this.peek().t === "op" && ops.indexOf(this.peek().v) >= 0){
+      var op = this.next(); var r = this.bin(lv + 1);
+      l = this.mk({k:"bin", op:op.v, l:l, r:r, line:op.line}, st);
+    }
+    return l;
+  },
+  unary: function(){
+    var st = this.peek();
+    if (st.t === "op" && (st.v === "!" || st.v === "-" || st.v === "+")){ this.next(); return this.mk({k:"un", op:st.v, e:this.unary(), line:st.line}, st); }
+    if (st.t === "op" && (st.v === "++" || st.v === "--")){ this.next(); return this.mk({k:"pre", op:st.v, e:this.unary(), line:st.line}, st); }
+    if (this.is("(") && this.peek(1).t === "id" && (PRIM[this.peek(1).v] || this.peek(1).v === "String") && this.is(")", 2)){
+      this.next(); var ty = this.next().v; this.next();
+      return this.mk({k:"cast", ty:ty, e:this.unary(), line:st.line}, st);
+    }
+    return this.postfix();
+  },
+  postfix: function(){
+    var st = this.peek(), e = this.primary();
+    for (;;){
+      if (this.is(".")){
+        this.next(); var nm = this.next();
+        if (nm.t !== "id") throw new JErr("Expected a method or field name after the dot.", nm.line);
+        if (this.is("(")) e = this.mk({k:"call", obj:e, name:nm.v, args:this.args(), line:nm.line}, st);
+        else e = this.mk({k:"field", obj:e, name:nm.v, line:nm.line}, st);
+        continue;
+      }
+      if (this.is("[")){ this.next(); var idx = this.expr(); this.expect("]"); e = this.mk({k:"index", arr:e, idx:idx, line:st.line}, st); continue; }
+      if (this.peek().t === "op" && (this.peek().v === "++" || this.peek().v === "--")){ var op = this.next(); e = this.mk({k:"post", op:op.v, e:e, line:op.line}, st); continue; }
+      break;
+    }
+    return e;
+  },
+  args: function(){ this.expect("("); var a = []; if (!this.is(")")){ do { a.push(this.expr()); } while (this.accept(",")); } this.expect(")"); return a; },
+  primary: function(){
+    var k = this.next();
+    if (k.t === "num") return this.mk({k:"lit", val: k.dbl ? D(k.v) : I(k.v), line:k.line}, k);
+    if (k.t === "str") return this.mk({k:"lit", val:S(k.v), line:k.line}, k);
+    if (k.t === "char") return this.mk({k:"lit", val:C(k.v), line:k.line}, k);
+    if (k.t === "op" && k.v === "("){ var e = this.expr(); this.expect(")"); return this.mk({k:"paren", e:e, line:k.line}, k); }
+    if (k.t === "id"){
+      if (k.v === "true" || k.v === "false") return this.mk({k:"lit", val:B(k.v === "true"), line:k.line}, k);
+      if (k.v === "null") return this.mk({k:"lit", val:NULL, line:k.line}, k);
+      if (k.v === "new") return this.newExpr(k);
+      if (this.is("(")) return this.mk({k:"call", obj:null, name:k.v, args:this.args(), line:k.line}, k);
+      return this.mk({k:"var", name:k.v, line:k.line}, k);
+    }
+    if (k.t === "eof") throw new JErr("The code ended in the middle of a line.", k.line);
+    throw new JErr('"' + k.v + '" doesn’t make sense here.', k.line);
+  },
+  newExpr: function(st){
+    var tn = this.next();
+    if (tn.t !== "id") throw new JErr("Expected a type name after new.", tn.line);
+    if (this.is("<")){ this.next(); if (!this.is(">")) this.tryType(); this.expect(">"); }
+    if (this.is("(")){
+      var args = this.args();
+      if (tn.v !== "ArrayList") throw new JErr("Making a new " + tn.v + " object isn’t supported yet.", tn.line);
+      return this.mk({k:"newlist", args:args, line:st.line}, st);
+    }
+    var dims = [], extra = 0;
+    while (this.is("[")){ this.next(); if (this.is("]")){ this.next(); extra++; } else { if (extra) throw new JErr("Array sizes go first, like new int[3][].", st.line); dims.push(this.expr()); this.expect("]"); } }
+    if (this.is("{")){ var lit = this.arrayInit(); return this.mk({k:"arrlit", items:lit.items, line:st.line, type:{name:tn.v, dims:dims.length + extra}}, st); }
+    if (!dims.length) throw new JErr("A new array needs a size, like new int[5].", st.line);
+    return this.mk({k:"newarr", elem:tn.v, dims:dims, extra:extra, line:st.line}, st);
+  }
+};
+
+/* ---------- formatting ---------- */
+function fmtDouble(x){
+  if (isNaN(x)) return "NaN";
+  if (!isFinite(x)) return x > 0 ? "Infinity" : "-Infinity";
+  if (x === 0) return (1 / x < 0) ? "-0.0" : "0.0";
+  var a = Math.abs(x);
+  if (a >= 1e-3 && a < 1e7){ var s = String(x); if (s.indexOf(".") < 0 && s.indexOf("e") < 0) s += ".0"; return s; }
+  var p = x.toExponential().split("e"), m = p[0];
+  if (m.indexOf(".") < 0) m += ".0";
+  return m + "E" + parseInt(p[1], 10);
+}
+var ARR_PREFIX = {"int":"[I@","double":"[D@","boolean":"[Z@","char":"[C@","String":"[Ljava.lang.String;@"};
+function jstr(v){
+  switch (v.k){
+    case "int": return String(v.v);
+    case "double": return fmtDouble(v.v);
+    case "boolean": return v.v ? "true" : "false";
+    case "char": return String.fromCharCode(v.v);
+    case "String": return v.v;
+    case "null": return "null";
+    case "list": return "[" + v.v.map(jstr).join(", ") + "]";
+    case "array": return (ARR_PREFIX[v.type.name] || "[L@") + (0x1b6d3586 + v.id * 4099).toString(16);
+  }
+  return "?";
+}
+function show(v){
+  switch (v.k){
+    case "String": return '"' + v.v + '"';
+    case "char": return "'" + String.fromCharCode(v.v) + "'";
+    case "array": return "{" + v.v.map(show).join(", ") + "}";
+    case "list": return "[" + v.v.map(show).join(", ") + "]";
+  }
+  return jstr(v);
+}
+
+function Sig(kind, val){ this.kind = kind; this.val = val; }
+
+function isNum(v){ return v.k === "int" || v.k === "double" || v.k === "char"; }
+function typeLabel(v){ return v.k === "list" ? "ArrayList" : v.k === "array" ? "array" : v.k; }
+
+function Interp(){
+  this.events = []; this.steps = 0; this.out = ""; this.scopes = [new Map()];
+  this.nextId = 1; this.phase = "main"; this.src = ""; this.warnings = []; this.warned = {};
+}
+Interp.prototype = {
+  LIMIT: 5000,
+  tick: function(line){ if (++this.steps > this.LIMIT) throw new JErr("Stopped after 5,000 steps. Is there a loop that never ends?", line, "runtime"); },
+  rt: function(msg, line){ return new JErr(msg, line, "runtime"); },
+  text: function(n){ return this.src.slice(n.pos, n.end); },
+  warn: function(key, msg){ if (!this.warned[key]){ this.warned[key] = 1; this.warnings.push(msg); } },
+  ev: function(e){ e.phase = this.phase; this.events.push(e); },
+  find: function(name){ for (var i = this.scopes.length - 1; i >= 0; i--){ if (this.scopes[i].has(name)) return this.scopes[i].get(name); } return null; },
+  lookup: function(name, line){
+    var e = this.find(name);
+    if (!e) throw this.rt('"' + name + '" hasn’t been declared. If it already has a value before the code runs, add it to the Starting values box, like: int ' + name + " = 5;", line);
+    return e;
+  },
+  declare: function(name, type, line){
+    if (this.find(name)) throw new JErr('"' + name + '" is already declared. Java doesn’t let you declare the same name twice.', line);
+    var e = {type:type, val:undefined}; this.scopes[this.scopes.length - 1].set(name, e); return e;
+  },
+  setVar: function(name, entry, v, line){
+    entry.val = v;
+    this.ev({kind:"set", col:name, label:name, val:v, show:show(v), line:line});
+  },
+  defaultFor: function(name){
+    if (name === "int" || name === "long" || name === "short" || name === "byte") return I(0);
+    if (name === "double" || name === "float") return D(0);
+    if (name === "boolean") return B(false);
+    if (name === "char") return C(0);
+    return NULL;
+  },
+  coerce: function(v, type, line){
+    if (!type || type.name === "var") return v;
+    if (type.dims > 0){
+      if (v.k === "null" || v.k === "array") return v;
+      throw new JErr("This needs an array, but the value is a " + typeLabel(v) + ".", line);
+    }
+    switch (type.name){
+      case "int": case "long": case "short": case "byte": case "Integer": case "Long":
+        if (v.k === "int") return v;
+        if (v.k === "char") return I(v.v);
+        if (v.k === "double") throw new JErr("A double can’t be stored in an int without a cast. Try (int) in front of it.", line);
+        if (v.k === "null" && (type.name === "Integer" || type.name === "Long")) return v;
+        break;
+      case "double": case "float": case "Double":
+        if (v.k === "double") return v;
+        if (v.k === "int" || v.k === "char") return D(v.v);
+        if (v.k === "null" && type.name === "Double") return v;
+        break;
+      case "boolean": case "Boolean": if (v.k === "boolean") return v; break;
+      case "char": case "Character":
+        if (v.k === "char") return v;
+        if (v.k === "int") return C(v.v & 0xFFFF);
+        break;
+      case "String": if (v.k === "String" || v.k === "null") return v; break;
+      case "ArrayList": case "List": if (v.k === "list" || v.k === "null") return v; break;
+      default: return v;
+    }
+    throw new JErr("A " + typeLabel(v) + " value can’t be stored in a " + type.name + " variable.", line);
+  },
+  castTo: function(ty, v, line){
+    if (ty === "String"){ if (v.k === "String" || v.k === "null") return v; throw new JErr("Can’t cast that to a String.", line); }
+    if (!isNum(v)) throw new JErr("Only numbers can be cast to " + ty + ".", line);
+    var x = v.v;
+    if (ty === "int" || ty === "long" || ty === "short" || ty === "byte"){
+      if (isNaN(x)) return I(0);
+      if (x >= 2147483647) return I(2147483647);
+      if (x <= -2147483648) return I(-2147483648);
+      return I(Math.trunc(x));
+    }
+    if (ty === "double" || ty === "float") return D(x);
+    if (ty === "char") return C(Math.trunc(x) & 0xFFFF);
+    if (ty === "boolean") throw new JErr("Numbers can’t be cast to boolean.", line);
+    return v;
+  },
+  run: function(src, phase){
+    this.src = src; this.phase = phase;
+    var ast = new Parser(tokenize(src)).program();
+    try { this.execBlockBody(ast.body); }
+    catch (s){
+      if (s instanceof Sig){
+        if (s.kind === "return") return;
+        throw new JErr("A " + s.kind + " statement has to be inside a loop.", s.line);
+      }
+      throw s;
+    }
+  },
+  execBlockBody: function(body){ for (var i = 0; i < body.length; i++) this.exec(body[i]); },
+  exec: function(n){
+    switch (n.k){
+      case "block":
+        this.scopes.push(new Map());
+        try { this.execBlockBody(n.body); } finally { this.scopes.pop(); }
+        return;
+      case "empty": return;
+      case "decl":
+        for (var i = 0; i < n.vars.length; i++){
+          var d = n.vars[i]; this.tick(d.line);
+          var val;
+          if (d.init){
+            val = d.init.k === "arrlit" ? this.arrFromLit(d.init, d.type) : this.eval(d.init);
+            val = this.coerce(val, d.type, d.line);
+            if (val.k === "list" && d.type.generic) val.elem = d.type.generic;
+          }
+          var entry = this.declare(d.name, d.type, d.line);
+          if (d.init) this.setVar(d.name, entry, val, d.line);
+        }
+        return;
+      case "expr": this.tick(n.line); this.eval(n.e); return;
+      case "if": this.tick(n.line); if (this.cond(n.cond, "if")) this.exec(n.then); else if (n.els) this.exec(n.els); return;
+      case "while":
+        for (;;){
+          this.tick(n.line);
+          if (!this.cond(n.cond, "while")) break;
+          try { this.exec(n.body); } catch (s){ if (s instanceof Sig && s.kind === "break") break; if (s instanceof Sig && s.kind === "continue") continue; throw s; }
+        }
+        return;
+      case "do":
+        for (;;){
+          this.tick(n.line);
+          try { this.exec(n.body); } catch (s){ if (s instanceof Sig && s.kind === "break") break; if (!(s instanceof Sig && s.kind === "continue")) throw s; }
+          if (!this.cond(n.cond, "do")) break;
+        }
+        return;
+      case "for":
+        this.scopes.push(new Map());
+        try {
+          for (var j = 0; j < n.init.length; j++) this.exec(n.init[j]);
+          for (;;){
+            this.tick(n.line);
+            if (n.cond && !this.cond(n.cond, "for")) break;
+            var brk = false;
+            try { this.exec(n.body); } catch (s){ if (s instanceof Sig && s.kind === "break") brk = true; else if (!(s instanceof Sig && s.kind === "continue")) throw s; }
+            if (brk) break;
+            for (var u = 0; u < n.upd.length; u++) this.eval(n.upd[u]);
+          }
+        } finally { this.scopes.pop(); }
+        return;
+      case "foreach":
+        var coll = this.eval(n.iter);
+        if (coll.k !== "array" && coll.k !== "list") throw this.rt("A for-each loop needs an array or ArrayList to go through.", n.line);
+        var items = coll.v.slice();
+        for (var q = 0; q < items.length; q++){
+          this.tick(n.line);
+          this.scopes.push(new Map());
+          var brk2 = false;
+          try {
+            var en = this.declare(n.name, n.type, n.line);
+            this.setVar(n.name, en, this.coerce(items[q], n.type, n.line), n.line);
+            this.exec(n.body);
+          } catch (s){ if (s instanceof Sig && s.kind === "break") brk2 = true; else if (!(s instanceof Sig && s.kind === "continue")) throw s; }
+          finally { this.scopes.pop(); }
+          if (brk2) break;
+        }
+        return;
+      case "break": case "continue": var sg = new Sig(n.k); sg.line = n.line; throw sg;
+      case "return": if (n.e) this.eval(n.e); var sr = new Sig("return"); sr.line = n.line; throw sr;
+    }
+    throw new JErr("This kind of statement isn’t supported yet.", n.line);
+  },
+  cond: function(e, ctx){
+    var v = this.eval(e);
+    if (v.k !== "boolean") throw new JErr("A check like this needs a true/false value, but this is a " + typeLabel(v) + ".", e.line);
+    this.ev({kind:"check", text:this.text(e), val:v, show:jstr(v), line:e.line, ctx:ctx || "if"});
+    return v.v;
+  },
+  arrFromLit: function(lit, type){
+    var self = this, et = {name:type.name, dims:type.dims - 1};
+    if (type.dims < 1) throw new JErr("Curly braces { } make an array, but this variable isn’t an array.", lit.line);
+    var vals = lit.items.map(function(it){ return it.k === "arrlit" ? self.arrFromLit(it, et) : self.coerce(self.eval(it), et, it.line); });
+    return {k:"array", type:{name:type.name, dims:type.dims}, v:vals, id:this.nextId++};
+  },
+  newArr: function(n){
+    var self = this, total = n.dims.length + n.extra;
+    var sizes = n.dims.map(function(d){ var s = self.eval(d); if (s.k !== "int" && s.k !== "char") throw new JErr("An array size has to be an int.", n.line); if (s.v < 0) throw self.rt("An array can’t have a negative size (" + s.v + ").", n.line); return s.v; });
+    function build(level){
+      var arr = {k:"array", type:{name:n.elem, dims:total - level}, v:[], id:self.nextId++};
+      for (var i = 0; i < sizes[level]; i++) arr.v.push(level + 1 < sizes.length ? build(level + 1) : (level + 1 < total ? NULL : self.defaultFor(n.elem)));
+      return arr;
+    }
+    return build(0);
+  },
+  rootName: function(n){ while (n.k === "index" || n.k === "paren") n = n.k === "index" ? n.arr : n.e; return n.k === "var" ? n.name : null; },
+  indexPath: function(n){
+    if (n.k === "index"){
+      var p = this.indexPath(n.arr);
+      var container = p.val;
+      if (container.k === "null") throw this.rt("This array is null, so it has no elements yet.", n.line);
+      if (container.k !== "array") throw new JErr("Square brackets [ ] only work on arrays. For an ArrayList, use get().", n.line);
+      var iv = this.eval(n.idx);
+      if (iv.k !== "int" && iv.k !== "char") throw new JErr("An array index has to be an int.", n.line);
+      var ix = iv.v;
+      if (ix < 0 || ix >= container.v.length) throw this.rt("Index " + ix + " is outside the array. Its length is " + container.v.length + ", so the indexes go from 0 to " + (container.v.length - 1) + ".", n.line);
+      return {root:p.root, label:p.label + "[" + ix + "]", container:container, ix:ix, val:container.v[ix]};
+    }
+    var v = this.eval(n);
+    var nm = this.rootName(n);
+    return {root:nm, label:nm || this.text(n), val:v};
+  },
+  store: function(target, v, line){
+    if (target.k === "var"){
+      var e = this.lookup(target.name, line);
+      v = this.coerce(v, e.type, line);
+      this.setVar(target.name, e, v, line);
+      return v;
+    }
+    if (target.k === "index"){
+      var p = this.indexPath(target);
+      var et = {name:p.container.type.name, dims:p.container.type.dims - 1};
+      v = this.coerce(v, et, line);
+      p.container.v[p.ix] = v;
+      this.ev({kind:"set", col:p.root || p.label, label:p.label, val:v, show:show(v), line:line});
+      return v;
+    }
+    throw new JErr("Can’t assign to that.", line);
+  },
+  readTarget: function(t){
+    if (t.k === "var"){ var e = this.lookup(t.name, t.line); if (e.val === undefined) throw new JErr('"' + t.name + '" doesn’t have a value yet.', t.line); return {val:e.val, type:e.type}; }
+    var p = this.indexPath(t);
+    return {val:p.val, type:{name:p.container.type.name, dims:p.container.type.dims - 1}};
+  },
+  arith: function(op, a, b, line){
+    if (op === "+" && (a.k === "String" || b.k === "String")) return S(jstr(a) + jstr(b));
+    if (!isNum(a) || !isNum(b)){
+      if (op === "+") throw new JErr("Can’t add a " + typeLabel(a) + " and a " + typeLabel(b) + ".", line);
+      throw new JErr("The " + op + " operator needs numbers, but got a " + typeLabel(a) + " and a " + typeLabel(b) + ".", line);
+    }
+    var dbl = a.k === "double" || b.k === "double", x = a.v, y = b.v;
+    if (dbl){
+      switch (op){ case "+": return D(x + y); case "-": return D(x - y); case "*": return D(x * y); case "/": return D(x / y); case "%": return D(x % y); }
+    }
+    switch (op){
+      case "+": return I(x + y);
+      case "-": return I(x - y);
+      case "*": return I(Math.imul(x, y));
+      case "/": if (y === 0) throw this.rt("Dividing an int by 0 crashes Java (ArithmeticException).", line); return I(Math.trunc(x / y));
+      case "%": if (y === 0) throw this.rt("Using % with 0 crashes Java (ArithmeticException).", line); return I(x % y);
+    }
+    throw new JErr("Unknown operator " + op, line);
+  },
+  eval: function(n){
+    switch (n.k){
+      case "lit": return n.val;
+      case "paren": return this.eval(n.e);
+      case "var": {
+        var e = this.find(n.name);
+        if (!e){
+          if (n.name === "Math" || n.name === "Integer" || n.name === "Double" || n.name === "System" || n.name === "String")
+            throw new JErr(n.name + " can’t be used by itself here.", n.line);
+          this.lookup(n.name, n.line);
+        }
+        if (e.val === undefined) throw new JErr('"' + n.name + '" is declared but doesn’t have a value yet.', n.line);
+        return e.val;
+      }
+      case "assign": {
+        if (n.op === "="){
+          if (n.value.k === "arrlit" && !n.value.type) throw new JErr("Curly braces { } only make an array when you declare it. Here, write new int[]{1, 2} instead.", n.line);
+          return this.store(n.target, this.eval(n.value), n.line);
+        }
+        var cur = this.readTarget(n.target);
+        var res = this.arith(n.op[0], cur.val, this.eval(n.value), n.line);
+        if (cur.val.k === "String" || cur.type.name === "String") return this.store(n.target, res, n.line);
+        if (cur.type.dims === 0 && PRIM[cur.type.name] || cur.type.name === "Integer" || cur.type.name === "Double") res = this.castTo(cur.type.name === "Integer" ? "int" : cur.type.name === "Double" ? "double" : cur.type.name, res, n.line);
+        return this.store(n.target, res, n.line);
+      }
+      case "pre": case "post": {
+        var c = this.readTarget(n.e);
+        if (!isNum(c.val)) throw new JErr(n.op + " only works on numbers.", n.line);
+        var r = this.arith(n.op[0], c.val, I(1), n.line);
+        if (c.val.k === "char") r = C(r.v & 0xFFFF);
+        this.store(n.e, r, n.line);
+        return n.k === "pre" ? r : c.val;
+      }
+      case "un": {
+        var v = this.eval(n.e);
+        if (n.op === "!"){ if (v.k !== "boolean") throw new JErr("! only works on true/false values.", n.line); return B(!v.v); }
+        if (!isNum(v)) throw new JErr(n.op + " only works on numbers.", n.line);
+        if (n.op === "-") return v.k === "double" ? D(-v.v) : I(-v.v);
+        return v.k === "char" ? I(v.v) : v;
+      }
+      case "cast": return this.castTo(n.ty, this.eval(n.e), n.line);
+      case "tern": { var cc = this.eval(n.c); if (cc.k !== "boolean") throw new JErr("The part before ? must be true or false.", n.line); return this.eval(cc.v ? n.a : n.b); }
+      case "bin": return this.binop(n);
+      case "field": return this.field(n);
+      case "index": return this.indexPath(n).val;
+      case "call": return this.call(n);
+      case "newlist": {
+        if (n.args.length > 1) throw new JErr("new ArrayList takes no values here.", n.line);
+        if (n.args.length === 1) this.eval(n.args[0]);
+        return {k:"list", v:[], id:this.nextId++};
+      }
+      case "newarr": return this.newArr(n);
+      case "arrlit":
+        if (!n.type) throw new JErr("Curly braces { } only make an array when you declare it, like int[] a = {1, 2};", n.line);
+        return this.arrFromLit(n, n.type);
+    }
+    throw new JErr("This kind of expression isn’t supported yet.", n.line);
+  },
+  binop: function(n){
+    var op = n.op;
+    if (op === "&&" || op === "||"){
+      var a = this.eval(n.l);
+      if (a.k !== "boolean") throw new JErr(op + " needs true/false on both sides.", n.line);
+      if (op === "&&" && !a.v) return B(false);
+      if (op === "||" && a.v) return B(true);
+      var b = this.eval(n.r);
+      if (b.k !== "boolean") throw new JErr(op + " needs true/false on both sides.", n.line);
+      return B(b.v);
+    }
+    var l = this.eval(n.l), r = this.eval(n.r);
+    if (op === "==" || op === "!="){
+      var eq;
+      if (isNum(l) && isNum(r)) eq = l.v === r.v;
+      else if (l.k === "boolean" && r.k === "boolean") eq = l.v === r.v;
+      else if (l.k === "null" || r.k === "null") eq = l.k === r.k && (l.k === "null");
+      else if (l.k === "String" && r.k === "String"){
+        eq = l.v === r.v;
+        this.warn("streq" + n.line, "Line " + n.line + " compares Strings with " + op + ". In real Java, use .equals() to compare Strings. This app compared the text, but Java might not.");
+      }
+      else if ((l.k === "array" || l.k === "list") && l.k === r.k) eq = l === r;
+      else throw new JErr("Can’t compare a " + typeLabel(l) + " with a " + typeLabel(r) + " using " + op + ".", n.line);
+      return B(op === "==" ? eq : !eq);
+    }
+    if (op === "<" || op === "<=" || op === ">" || op === ">="){
+      if (!isNum(l) || !isNum(r)){
+        if (l.k === "String" || r.k === "String") throw new JErr("Strings can’t be compared with " + op + ". Use compareTo() instead.", n.line);
+        throw new JErr(op + " needs numbers on both sides.", n.line);
+      }
+      var x = l.v, y = r.v;
+      return B(op === "<" ? x < y : op === "<=" ? x <= y : op === ">" ? x > y : x >= y);
+    }
+    return this.arith(op, l, r, n.line);
+  },
+  field: function(n){
+    if (n.obj.k === "var" && !this.find(n.obj.name)){
+      var o = n.obj.name;
+      if (o === "Integer" && n.name === "MAX_VALUE") return I(2147483647);
+      if (o === "Integer" && n.name === "MIN_VALUE") return I(-2147483648);
+      if (o === "Math" && n.name === "PI") return D(Math.PI);
+      if (o === "Math" && n.name === "E") return D(Math.E);
+      if (o === "Double" && n.name === "MAX_VALUE") return D(Number.MAX_VALUE);
+    }
+    var v = this.eval(n.obj);
+    if (n.name === "length"){
+      if (v.k === "array") return I(v.v.length);
+      if (v.k === "String") throw new JErr("For a String, length is a method: write length() with parentheses.", n.line);
+      if (v.k === "list") throw new JErr("For an ArrayList, use size() instead of length.", n.line);
+      if (v.k === "null") throw this.rt("This array is null, so it has no length (NullPointerException).", n.line);
+    }
+    throw new JErr("." + n.name + " isn’t supported here.", n.line);
+  },
+  num1: function(args, i, name, line){ var v = args[i]; if (!v || !isNum(v)) throw new JErr(name + " needs a number here.", line); return v; },
+  call: function(n){
+    var self = this, name = n.name, line = n.line;
+    if (!n.obj) throw new JErr("Calling your own method " + name + "() isn’t supported yet. Paste the code from inside the method instead.", line);
+    if (n.obj.k === "field" && n.obj.name === "out" && n.obj.obj.k === "var" && n.obj.obj.name === "System"){
+      if (name !== "println" && name !== "print") throw new JErr("System.out." + name + " isn’t supported. Use print or println.", line);
+      if (n.args.length > 1) throw new JErr(name + " takes one value. Use + to join values together.", line);
+      var val = n.args.length ? this.eval(n.args[0]) : null;
+      var txt = val ? jstr(val) : "";
+      if (val && val.k === "array") this.warn("printarr" + line, "Line " + line + " prints an array directly. Java prints a memory code like " + txt + ", not the values.");
+      this.out += txt + (name === "println" ? "\n" : "");
+      this.ev({kind:"out", text:txt, nl:name === "println", line:line});
+      return null;
+    }
+    var args = n.args.map(function(a){ return self.eval(a); });
+    if (n.obj.k === "var" && !this.find(n.obj.name)){
+      var cls = n.obj.name;
+      if (cls === "Math"){
+        switch (name){
+          case "abs": { var a = this.num1(args, 0, "Math.abs", line); return a.k === "double" ? D(Math.abs(a.v)) : I(Math.abs(a.v)); }
+          case "pow": return D(Math.pow(this.num1(args, 0, "Math.pow", line).v, this.num1(args, 1, "Math.pow", line).v));
+          case "sqrt": return D(Math.sqrt(this.num1(args, 0, "Math.sqrt", line).v));
+          case "max": case "min": { var p = this.num1(args, 0, "Math." + name, line), q = this.num1(args, 1, "Math." + name, line); var m = name === "max" ? Math.max(p.v, q.v) : Math.min(p.v, q.v); return (p.k === "double" || q.k === "double") ? D(m) : I(m); }
+          case "round": { var rv = this.num1(args, 0, "Math.round", line); return I(Math.floor(rv.v + 0.5)); }
+          case "floor": return D(Math.floor(this.num1(args, 0, "Math.floor", line).v));
+          case "ceil": return D(Math.ceil(this.num1(args, 0, "Math.ceil", line).v));
+          case "random": throw new JErr("Math.random() gives a different answer every time, so it can’t be traced here. Replace it with a number you pick.", line);
+        }
+        throw new JErr("Math." + name + "() isn’t supported yet.", line);
+      }
+      if (cls === "Integer" && name === "parseInt"){
+        if (!args[0] || args[0].k !== "String") throw new JErr("Integer.parseInt needs a String.", line);
+        if (!/^[-+]?\d+$/.test(args[0].v)) throw this.rt('Integer.parseInt can’t turn "' + args[0].v + '" into a number (NumberFormatException).', line);
+        return I(parseInt(args[0].v, 10));
+      }
+      if (cls === "Double" && name === "parseDouble"){
+        var dv = Number(args[0] && args[0].v);
+        if (!args[0] || args[0].k !== "String" || args[0].v.trim() === "" || isNaN(dv)) throw this.rt("Double.parseDouble couldn’t read that as a number.", line);
+        return D(dv);
+      }
+      if (cls === "String" && name === "valueOf") return S(jstr(args[0]));
+      if (cls === "Integer" || cls === "Double" || cls === "String" || cls === "Character" || cls === "Arrays" || cls === "Collections")
+        throw new JErr(cls + "." + name + "() isn’t supported yet.", line);
+    }
+    var obj = this.eval(n.obj);
+    if (obj.k === "null") throw this.rt("Can’t call ." + name + "() on null (NullPointerException).", line);
+    if (obj.k === "String") return this.strCall(obj.v, name, args, line);
+    if (obj.k === "list") return this.listCall(obj, name, args, n, line);
+    throw new JErr("A " + typeLabel(obj) + " doesn’t have a ." + name + "() method here.", line);
+  },
+  intArg: function(args, i, what, line){ var a = args[i]; if (!a || (a.k !== "int" && a.k !== "char")) throw new JErr(what + " needs an int here.", line); return a.v; },
+  strArg: function(args, i, what, line){ var a = args[i]; if (!a) throw new JErr(what + " needs a value here.", line); if (a.k === "char") return String.fromCharCode(a.v); if (a.k !== "String") throw new JErr(what + " needs a String here.", line); return a.v; },
+  strCall: function(s, name, args, line){
+    var len = s.length, q = '"' + s + '"';
+    switch (name){
+      case "length": return I(len);
+      case "substring": {
+        var a = this.intArg(args, 0, "substring", line), b = args.length > 1 ? this.intArg(args, 1, "substring", line) : len;
+        if (a < 0 || b > len || a > b) throw this.rt("substring(" + a + (args.length > 1 ? ", " + b : "") + ") doesn’t fit inside " + q + ", which has " + len + " character" + (len === 1 ? "" : "s") + ". Indexes go from 0 to " + len + " (StringIndexOutOfBoundsException).", line);
+        return S(s.substring(a, b));
+      }
+      case "indexOf": { var t = this.strArg(args, 0, "indexOf", line); var from = args.length > 1 ? this.intArg(args, 1, "indexOf", line) : 0; return I(s.indexOf(t, Math.max(0, from))); }
+      case "lastIndexOf": return I(s.lastIndexOf(this.strArg(args, 0, "lastIndexOf", line)));
+      case "equals": return B(args[0] && args[0].k === "String" && args[0].v === s);
+      case "equalsIgnoreCase": return B(args[0] && args[0].k === "String" && args[0].v.toLowerCase() === s.toLowerCase());
+      case "compareTo": {
+        var o = this.strArg(args, 0, "compareTo", line), m = Math.min(len, o.length);
+        for (var i = 0; i < m; i++){ if (s.charCodeAt(i) !== o.charCodeAt(i)) return I(s.charCodeAt(i) - o.charCodeAt(i)); }
+        return I(len - o.length);
+      }
+      case "charAt": { var ix = this.intArg(args, 0, "charAt", line); if (ix < 0 || ix >= len) throw this.rt("charAt(" + ix + ") is outside " + q + ". Indexes go from 0 to " + (len - 1) + ".", line); return C(s.charCodeAt(ix)); }
+      case "toUpperCase": return S(s.toUpperCase());
+      case "toLowerCase": return S(s.toLowerCase());
+      case "trim": return S(s.trim());
+      case "contains": return B(s.indexOf(this.strArg(args, 0, "contains", line)) >= 0);
+      case "startsWith": return B(s.startsWith(this.strArg(args, 0, "startsWith", line)));
+      case "endsWith": return B(s.endsWith(this.strArg(args, 0, "endsWith", line)));
+      case "isEmpty": return B(len === 0);
+    }
+    throw new JErr("The String method " + name + "() isn’t supported yet.", line);
+  },
+  listCall: function(L, name, args, n, line){
+    var size = L.v.length, root = this.rootName(n.obj) || "list";
+    var self = this;
+    function changed(){ self.ev({kind:"set", col:root, label:root, val:L, show:show(L), line:line}); }
+    function elem(v){ if (L.elem === "Integer") return self.coerce(v, {name:"int", dims:0}, line); if (L.elem === "Double") return self.coerce(v, {name:"double", dims:0}, line); if (L.elem === "String") return self.coerce(v, {name:"String", dims:0}, line); return v; }
+    function idx(i, max){ var ix = self.intArg(args, i, name, line); if (ix < 0 || ix > max) throw self.rt("Index " + ix + " is outside the ArrayList. Its size is " + size + ", so the indexes go from 0 to " + (size - 1) + " (IndexOutOfBoundsException).", line); return ix; }
+    switch (name){
+      case "size": return I(size);
+      case "isEmpty": return B(size === 0);
+      case "get": return L.v[idx(0, size - 1)];
+      case "add":
+        if (args.length === 1){ L.v.push(elem(args[0])); changed(); return B(true); }
+        var at = idx(0, size); L.v.splice(at, 0, elem(args[1])); changed(); return null;
+      case "set": { var si = idx(0, size - 1); var old = L.v[si]; L.v[si] = elem(args[1]); changed(); return old; }
+      case "remove": {
+        if (args[0] && args[0].k === "int" && L.elem !== "String"){ var ri = idx(0, size - 1); var gone = L.v.splice(ri, 1)[0]; changed(); return gone; }
+        for (var k = 0; k < size; k++){ if (jstr(L.v[k]) === jstr(args[0]) && L.v[k].k === args[0].k){ L.v.splice(k, 1); changed(); return B(true); } }
+        return B(false);
+      }
+      case "contains": return B(L.v.some(function(x){ return jstr(x) === jstr(args[0]); }));
+      case "indexOf": { for (var j = 0; j < size; j++){ if (jstr(L.v[j]) === jstr(args[0])) return I(j); } return I(-1); }
+      case "clear": L.v.length = 0; changed(); return null;
+    }
+    throw new JErr("The ArrayList method " + name + "() isn’t supported yet.", line);
+  }
+};
+
+/* Run starting values + code, return the trace. */
+function traceProgram(startSrc, codeSrc){
+  var it = new Interp(), where = "start";
+  try {
+    if (startSrc.trim()) it.run(startSrc, "start");
+    where = "code";
+    it.run(codeSrc, "main");
+  } catch (e){
+    if (e instanceof JErr){ e.where = where; return {error:e, interp:it}; }
+    if (e instanceof Sig) return {error:new JErr("A " + e.kind + " statement has to be inside a loop.", e.line), interp:it};
+    return {error:{message:"Something went wrong while reading this code: " + e.message, line:0, where:where}, interp:it};
+  }
+  return {interp:it, events:it.events, out:it.out, warnings:it.warnings};
+}
+
+/* ---------- answer checking ---------- */
+function stripQuotes(s, q){ s = s.trim(); if (s.length >= 2 && s[0] === q && s[s.length - 1] === q) return s.slice(1, -1); return s; }
+function normList(s){ return s.replace(/[\s"'\[\]{}]/g, ""); }
+function checkAnswer(ev, raw){
+  var s = (raw || "").trim();
+  if (s === "") return {empty:true};
+  if (ev.kind === "check"){
+    var b = s.toLowerCase();
+    if (b !== "true" && b !== "false") return {ok:false, hint:"A check is always true or false."};
+    if ((b === "true") === ev.val.v) return {ok:true};
+    return {ok:false, hint:"Plug the current values into " + ev.text + ". Is it true or false right now?"};
+  }
+  if (ev.kind === "out"){
+    var t = raw; if (t.trim().length >= 2 && t.trim()[0] === '"' && ev.text[0] !== '"') t = stripQuotes(t, '"');
+    if (t === ev.text) return {ok:true};
+    if (t.trim() === ev.text.trim()) return {ok:ev.text === ev.text.trim(), hint:"Close. Check the spaces at the start or end."};
+    if (t.toLowerCase() === ev.text.toLowerCase()) return {ok:false, hint:"Close. Check the capital letters."};
+    return {ok:false, hint:"Work out exactly what’s inside the print on line " + ev.line + ", using the values you have so far."};
+  }
+  var v = ev.val;
+  switch (v.k){
+    case "int":
+      if (/^[-+]?\d+$/.test(s)) return Number(s) === v.v ? {ok:true} : {ok:false, hint:generic(ev)};
+      if (/^[-+]?\d*\.\d+$/.test(s)) return {ok:false, hint:"This variable is an int, so it can’t hold a decimal. In Java, int / int drops everything after the decimal point."};
+      return {ok:false, hint:"This value should be a whole number."};
+    case "double":
+      var x = Number(s);
+      if (s === "" || isNaN(x)) return {ok:false, hint:"This value should be a number."};
+      if (Math.abs(x - v.v) <= 1e-9 * Math.max(1, Math.abs(v.v))) return {ok:true};
+      if (Math.trunc(v.v) === x && v.v !== x) return {ok:false, hint:"This variable is a double, so it keeps the decimal part."};
+      if (Math.trunc(x) === v.v && x !== v.v) return {ok:false, hint:"Look at the math on line " + ev.line + ". When both numbers in a division are ints, Java drops the decimal first, even if the answer goes into a double."};
+      return {ok:false, hint:generic(ev)};
+    case "boolean":
+      return s.toLowerCase() === (v.v ? "true" : "false") ? {ok:true} : {ok:false, hint:generic(ev)};
+    case "char":
+      var c = stripQuotes(s, "'");
+      return c === String.fromCharCode(v.v) ? {ok:true} : {ok:false, hint:generic(ev)};
+    case "String":
+      var st = stripQuotes(raw, '"');
+      if (st === v.v) return {ok:true};
+      if (st.trim() === v.v.trim()) return {ok:false, hint:"Close. Check the spaces. Spaces count as characters."};
+      if (st.toLowerCase() === v.v.toLowerCase()) return {ok:false, hint:"Close. Check the capital letters."};
+      return {ok:false, hint:generic(ev)};
+    case "null": return s === "null" ? {ok:true} : {ok:false, hint:generic(ev)};
+    case "list": case "array":
+      return normList(s) === normList(ev.show) ? {ok:true} : {ok:false, hint:"Write every element in order, separated by commas, like " + (v.k === "list" ? "[2, 4]" : "{2, 4}") + "."};
+  }
+  return {ok:false, hint:generic(ev)};
+}
+function generic(ev){ return "Look at line " + ev.line + " again. Use the values from the rows above, then work out the new value of " + ev.label + "."; }
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+var EXAMPLES = [
+  {name:"Add up 1 to 4 (for loop)", start:"", code:"int sum = 0;\nfor (int i = 1; i <= 4; i++)\n{\n    sum += i;\n}\nSystem.out.println(sum);"},
+  {name:"Integer division", start:"", code:"int a = 7;\nint b = 2;\ndouble c = a / b;\ndouble d = (double) a / b;\nint e = a % b;\nSystem.out.println(c);\nSystem.out.println(d);\nSystem.out.println(e);"},
+  {name:"Add the digits (while loop)", start:"int n = 472;", code:"int total = 0;\nwhile (n > 0)\n{\n    total += n % 10;\n    n = n / 10;\n}\nSystem.out.println(total);"},
+  {name:"Count the a’s (substring)", start:"String word = \"banana\";", code:"int count = 0;\nfor (int i = 0; i < word.length(); i++)\n{\n    if (word.substring(i, i + 1).equals(\"a\"))\n    {\n        count++;\n    }\n}\nSystem.out.println(count);"},
+  {name:"Reverse a word", start:"String word = \"code\";", code:"String rev = \"\";\nfor (int i = word.length() - 1; i >= 0; i--)\n{\n    rev += word.substring(i, i + 1);\n}\nSystem.out.println(rev);"},
+  {name:"Find the biggest (array)", start:"", code:"int[] nums = {4, 9, 2, 7};\nint max = nums[0];\nfor (int i = 1; i < nums.length; i++)\n{\n    if (nums[i] > max)\n    {\n        max = nums[i];\n    }\n}\nSystem.out.println(max);"},
+  {name:"Double every element (array)", start:"", code:"int[] vals = {3, 1, 5};\nfor (int i = 0; i < vals.length; i++)\n{\n    vals[i] = vals[i] * 2;\n}\nSystem.out.println(vals[0] + vals[2]);"},
+  {name:"Build an ArrayList", start:"", code:"ArrayList<Integer> list = new ArrayList<Integer>();\nfor (int i = 1; i <= 3; i++)\n{\n    list.add(i * 10);\n}\nlist.remove(0);\nSystem.out.println(list);"},
+  {name:"Nested if / else", start:"int score = 83;", code:"String grade;\nif (score >= 90)\n{\n    grade = \"A\";\n}\nelse if (score >= 80)\n{\n    grade = \"B\";\n}\nelse\n{\n    grade = \"C\";\n}\nSystem.out.println(\"Grade: \" + grade);"}
+];
+
+if (typeof document !== "undefined") (function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var store = {
+    get:function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set:function(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  };
+
+  /* ---------- Theme & Bigger Text Toggles ---------- */
+  var themeBtn = $("themeToggle");
+  function getEffectiveTheme(){
+    var saved = store.get("traceit-theme");
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    themeBtn.textContent = t === "dark" ? "☀ Light" : "☾ Dark";
+    themeBtn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  }
+  applyTheme(getEffectiveTheme());
+  themeBtn.addEventListener("click", function(){
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    store.set("traceit-theme", next);
+    applyTheme(next);
+  });
+
+  $("bigtext").addEventListener("click", function(){
+    var on = document.documentElement.classList.toggle("big");
+    this.setAttribute("aria-pressed", on ? "true" : "false");
+    this.textContent = on ? "A− Normal text" : "A+ Bigger text";
+  });
+
+  /* ---------- Shareable Problem Links (UTF-8 safe Base64) ---------- */
+  function encodeProblem(start, code){
+    var json = JSON.stringify({start: start, code: code});
+    var bytes = new TextEncoder().encode(json);
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decodeProblem(hash){
+    if (!hash || hash.indexOf("#p=") !== 0) return null;
+    try {
+      var b64 = hash.slice(3).replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var obj = JSON.parse(new TextDecoder().decode(bytes));
+      if (obj && typeof obj.code === "string") return {start: obj.start || "", code: obj.code};
+      if (obj && typeof obj.c === "string") return {start: obj.s || "", code: obj.c};
+    } catch (e) {}
+    return null;
+  }
+  function copyText(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function shareCurrentProblem(btn){
+    if (!codeEl.value.trim()){
+      showError({message:"Paste some code first before sharing a link.", line:0});
+      return;
+    }
+    var encoded = encodeProblem(startEl.value, codeEl.value);
+    var url = location.href.split("#")[0] + "#p=" + encoded;
+    try { history.replaceState(null, "", "#p=" + encoded); } catch (e) {}
+    copyText(url);
+    var orig = btn.textContent;
+    btn.textContent = "✓ Copied!";
+    setTimeout(function(){ btn.textContent = orig; }, 2000);
+  }
+
+  /* ---------- Setup wiring ---------- */
+  var codeEl = $("code"), startEl = $("start"), errEl = $("err");
+  var state = null;
+  var guidedMode = true;
+  var mode = "practice";
+  var timer = null;
+
+  EXAMPLES.forEach(function(ex, i){
+    var o = document.createElement("option");
+    o.value = i;
+    o.textContent = ex.name;
+    $("example").appendChild(o);
+  });
+  $("example").addEventListener("change", function(){
+    var ex = EXAMPLES[this.value]; if (!ex) return;
+    codeEl.value = ex.code; startEl.value = ex.start; save(); errEl.className = "err";
+  });
+
+  codeEl.value = store.get("traceit-code") || "";
+  startEl.value = store.get("traceit-start") || "";
+  function save(){ store.set("traceit-code", codeEl.value); store.set("traceit-start", startEl.value); }
+  [codeEl, startEl].forEach(function(ta){
+    ta.addEventListener("input", save);
+    ta.addEventListener("keydown", function(e){
+      if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); ta.setRangeText("    ", ta.selectionStart, ta.selectionEnd, "end"); save(); }
+    });
+  });
+
+  function showError(e){
+    var where = e.where === "start" ? "Starting values" : "Code";
+    errEl.innerHTML = "";
+    var t = document.createElement("span"); t.textContent = e.message; errEl.appendChild(t);
+    if (e.line){
+      var w = document.createElement("span"); w.className = "where";
+      w.textContent = where + ", line " + e.line + (e.kind === "runtime" ? " (this would crash when it runs)" : "");
+      errEl.appendChild(w);
+    }
+    errEl.className = "err show";
+  }
+
+  function startBuild(){
+    errEl.className = "err";
+    if (!codeEl.value.trim()){ showError({message:"Paste some code to trace first.", line:0}); return; }
+    var r = traceProgram(startEl.value, codeEl.value);
+    if (r.error){ showError(r.error); return; }
+    var main = r.events.filter(function(e){ return e.phase === "main"; });
+    if (!main.length){ showError({message:"This code doesn’t change any variables or print anything, so there’s nothing to trace.", line:0}); return; }
+    if (main.length > 200){ showError({message:"This trace has " + main.length + " steps. That’s too many to do by hand. Try smaller starting values or fewer loop passes.", line:0}); return; }
+    buildTrace(r);
+  }
+
+  $("build").addEventListener("click", startBuild);
+  $("shareSetup").addEventListener("click", function(){ shareCurrentProblem(this); });
+  $("shareTrace").addEventListener("click", function(){ shareCurrentProblem(this); });
+
+  $("edit").addEventListener("click", function(){
+    stopPlay();
+    $("trace").className = "trace"; $("setup").style.display = ""; window.scrollTo(0, 0);
+  });
+
+  /* ---------- Guided Mode Toggle ---------- */
+  var guidedBtn = $("guidedToggle");
+  function updateGuidedUI(){
+    guidedBtn.textContent = guidedMode ? "One step at a time" : "Show all rows";
+    guidedBtn.setAttribute("aria-pressed", guidedMode ? "true" : "false");
+    guidedBtn.classList.toggle("active-pill", guidedMode);
+    if (!state) return;
+    var openIdx = firstOpen();
+    var limit = openIdx < 0 ? state.cells.length : openIdx + 1;
+    state.cells.forEach(function(c, idx){
+      if (guidedMode && idx >= limit) c.tr.classList.add("hidden-step");
+      else c.tr.classList.remove("hidden-step");
+    });
+    var gf = $("guidedFooter");
+    if (guidedMode && openIdx >= 0 && openIdx < state.cells.length - 1){
+      gf.textContent = "Showing step " + (openIdx + 1) + " of " + state.cells.length + " — complete this step to reveal the next.";
+      gf.classList.remove("hidden");
+    } else {
+      gf.classList.add("hidden");
+    }
+  }
+  guidedBtn.addEventListener("click", function(){
+    guidedMode = !guidedMode;
+    updateGuidedUI();
+  });
+
+  /* ---------- Reset / Try Again ---------- */
+  $("resetBtn").addEventListener("click", function(){
+    if (!state) return;
+    state.attempts = {};
+    state.revealed = 0;
+    state.lastChangedCol = null;
+    state.cells.forEach(function(c){
+      c.done = false;
+      c.wrap.classList.remove("ok", "bad", "rev");
+      c.icon.textContent = "";
+      c.icon.removeAttribute("aria-label");
+      if (c.isCheck){
+        c.val = "";
+        c.btnTrue.classList.remove("selected");
+        c.btnFalse.classList.remove("selected");
+        c.btnTrue.disabled = false;
+        c.btnFalse.disabled = false;
+        c.btnTrue.setAttribute("aria-pressed", "false");
+        c.btnFalse.setAttribute("aria-pressed", "false");
+      } else {
+        c.input.value = "";
+        c.input.readOnly = false;
+      }
+    });
+    updateStateDisplays();
+    setStatus("", "Trace reset! Start at row 1.");
+    if (state.cells[0]){
+      highlight(0);
+      focusCell(state.cells[0]);
+    }
+  });
+
+  /* ---------- Build Trace Table ---------- */
+  function buildTrace(r){
+    var startEvs = r.events.filter(function(e){ return e.phase === "start" && e.kind === "set"; });
+    var main = r.events.filter(function(e){ return e.phase === "main"; });
+
+    var cols = [];
+    function addCol(c){ if (cols.indexOf(c) < 0) cols.push(c); }
+    startEvs.forEach(function(e){ addCol(e.col); });
+    main.forEach(function(e){ if (e.kind === "set") addCol(e.col); });
+    var hasCheck = main.some(function(e){ return e.kind === "check"; });
+    var hasOut = main.some(function(e){ return e.kind === "out"; });
+
+    state = {
+      events: main,
+      cols: cols,
+      cells: [],
+      out: r.out,
+      startVals: {},
+      attempts: {},
+      revealed: 0,
+      lastChangedCol: null,
+      step: 0
+    };
+    startEvs.forEach(function(e){ state.startVals[e.col] = e.show; });
+
+    // Code view
+    var cv = $("codeview"); cv.innerHTML = "";
+    if (startEl.value.trim()){
+      var h = document.createElement("h3"); h.textContent = "Starting values"; cv.appendChild(h);
+      var g = document.createElement("div"); g.className = "givenlist"; g.textContent = startEl.value.trim(); cv.appendChild(g);
+    }
+    var h2 = document.createElement("h3"); h2.textContent = "Code"; cv.appendChild(h2);
+    codeEl.value.split("\n").forEach(function(text, i){
+      var row = document.createElement("div"); row.className = "cl"; row.id = "cl-" + (i + 1);
+      var nEl = document.createElement("span"); nEl.className = "n"; nEl.textContent = i + 1;
+      var tEl = document.createElement("span"); tEl.className = "t"; tEl.textContent = text || " ";
+      row.appendChild(nEl); row.appendChild(tEl); cv.appendChild(row);
+    });
+
+    // Table
+    var tb = $("table"); tb.innerHTML = "";
+    var thead = document.createElement("thead"), hr = document.createElement("tr");
+    var heads = ["Step", "Line"].concat(cols);
+    if (hasCheck) heads.push("Check");
+    if (hasOut) heads.push("Output");
+    heads.forEach(function(hd, i){
+      var th = document.createElement("th"); th.textContent = hd;
+      if (i >= 2 && cols.indexOf(hd) >= 0) th.className = "var";
+      th.scope = "col"; hr.appendChild(th);
+    });
+    thead.appendChild(hr); tb.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    if (startEvs.length){
+      var sr = document.createElement("tr"); sr.className = "start";
+      addTd(sr, "Start", "step"); addTd(sr, "", "ln");
+      cols.forEach(function(c){
+        var td = document.createElement("td");
+        if (state.startVals[c] !== undefined){
+          var sp = document.createElement("span"); sp.className = "given"; sp.textContent = state.startVals[c];
+          td.appendChild(sp);
+        }
+        sr.appendChild(td);
+      });
+      if (hasCheck) addTd(sr, "");
+      if (hasOut) addTd(sr, "");
+      tbody.appendChild(sr);
+    }
+
+    main.forEach(function(ev, idx){
+      var tr = document.createElement("tr"); tr.dataset.line = ev.line;
+      addTd(tr, idx + 1, "step"); addTd(tr, ev.line, "ln");
+      var inputCell = null;
+      var varTds = {};
+      cols.forEach(function(c){
+        var td = document.createElement("td");
+        if (ev.kind === "set" && ev.col === c) inputCell = td;
+        else varTds[c] = td;
+        tr.appendChild(td);
+      });
+      if (hasCheck){ var tdc = document.createElement("td"); if (ev.kind === "check") inputCell = tdc; tr.appendChild(tdc); }
+      if (hasOut){ var tdo = document.createElement("td"); if (ev.kind === "out") inputCell = tdo; tr.appendChild(tdo); }
+
+      var wrap = document.createElement("div"); wrap.className = "cell";
+      var lbl = document.createElement("span"); lbl.className = "lbl";
+      var ctrlRow = document.createElement("div"); ctrlRow.className = "ctrl-row";
+      var icon = document.createElement("span"); icon.className = "st-icon"; icon.setAttribute("aria-hidden", "true");
+
+      var cellObj = {ev:ev, wrap:wrap, tr:tr, varTds:varTds, icon:icon, done:false, isCheck:ev.kind === "check", val:""};
+
+      if (ev.kind === "check"){
+        lbl.textContent = ev.text;
+        var grp = document.createElement("div"); grp.className = "tf-group";
+        grp.setAttribute("role", "group");
+        grp.setAttribute("aria-label", "Step " + (idx + 1) + ": is " + ev.text + " true or false?");
+
+        var btnT = document.createElement("button"); btnT.type = "button"; btnT.className = "tf-btn"; btnT.textContent = "True";
+        btnT.setAttribute("aria-pressed", "false");
+        var btnF = document.createElement("button"); btnF.type = "button"; btnF.className = "tf-btn"; btnF.textContent = "False";
+        btnF.setAttribute("aria-pressed", "false");
+
+        function pickTF(v){
+          if (cellObj.done) return;
+          cellObj.val = v;
+          wrap.classList.remove("bad");
+          icon.textContent = "";
+          btnT.classList.toggle("selected", v === "true");
+          btnF.classList.toggle("selected", v === "false");
+          btnT.setAttribute("aria-pressed", v === "true" ? "true" : "false");
+          btnF.setAttribute("aria-pressed", v === "false" ? "true" : "false");
+        }
+        btnT.addEventListener("click", function(){ pickTF("true"); highlight(idx); });
+        btnF.addEventListener("click", function(){ pickTF("false"); highlight(idx); });
+        [btnT, btnF].forEach(function(b){
+          b.addEventListener("focus", function(){ highlight(idx); });
+          b.addEventListener("keydown", function(e){
+            if (cellObj.done) return;
+            if (e.key === "t" || e.key === "T"){ e.preventDefault(); pickTF("true"); btnT.focus(); }
+            else if (e.key === "f" || e.key === "F"){ e.preventDefault(); pickTF("false"); btnF.focus(); }
+            else if (e.key === "Enter"){ e.preventDefault(); doCheck(); }
+          });
+        });
+
+        grp.appendChild(btnT); grp.appendChild(btnF);
+        ctrlRow.appendChild(grp);
+        cellObj.btnTrue = btnT; cellObj.btnFalse = btnF;
+      } else {
+        var input = document.createElement("input");
+        input.type = "text"; input.autocomplete = "off"; input.spellcheck = false;
+        if (ev.kind === "out"){
+          lbl.textContent = ev.nl ? "println" : "print";
+          input.className = "wide";
+          input.setAttribute("aria-label", "Step " + (idx + 1) + ": what prints on line " + ev.line);
+        } else {
+          if (ev.label !== ev.col) lbl.textContent = ev.label;
+          if (ev.val.k === "list" || ev.val.k === "array" || ev.val.k === "String") input.className = "wide";
+          input.setAttribute("aria-label", "Step " + (idx + 1) + ": new value of " + ev.label);
+        }
+        input.addEventListener("focus", function(){ highlight(idx); });
+        input.addEventListener("input", function(){ wrap.classList.remove("bad"); icon.textContent = ""; });
+        input.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); doCheck(); } });
+        ctrlRow.appendChild(input);
+        cellObj.input = input;
+      }
+
+      ctrlRow.appendChild(icon);
+      if (lbl.textContent) wrap.appendChild(lbl);
+      wrap.appendChild(ctrlRow);
+
+      // Show-me mode static value display
+      var sv = document.createElement("span"); sv.className = "showval";
+      if (ev.kind === "check"){ sv.textContent = ev.show; sv.classList.add(ev.val.v ? "t" : "f"); }
+      else if (ev.kind === "out") sv.textContent = ev.text === "" ? "(blank line)" : ev.text;
+      else sv.textContent = ev.show;
+      wrap.appendChild(sv);
+
+      inputCell.appendChild(wrap);
+      state.cells.push(cellObj);
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+
+    // Warnings
+    var wEl = $("warns"); wEl.innerHTML = "";
+    (r.warnings || []).forEach(function(w){
+      var d = document.createElement("div"); d.className = "warn"; d.textContent = w; wEl.appendChild(d);
+    });
+
+    $("console").textContent = "";
+    setStatus("", "Start at row 1. Each row is one step. The yellow line in the code shows which line runs.");
+    $("setup").style.display = "none"; $("trace").className = "trace show";
+    window.scrollTo(0, 0);
+    stopPlay();
+    if (mode === "show"){
+      renderShow();
+    } else {
+      updateStateDisplays();
+      if (state.cells[0]){
+        highlight(0);
+        focusCell(state.cells[0]);
+      }
+    }
+  }
+
+  function addTd(tr, text, cls){
+    var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td;
+  }
+  function focusCell(c){
+    if (c.isCheck) c.btnTrue.focus();
+    else c.input.focus();
+  }
+  function getCellValue(c){
+    return c.isCheck ? c.val : c.input.value;
+  }
+
+  var activeRow = null;
+  function highlight(idx){
+    var c = state.cells[idx];
+    document.querySelectorAll(".cl.on").forEach(function(el){ el.classList.remove("on"); });
+    var cl = document.getElementById("cl-" + c.ev.line);
+    if (cl){
+      cl.classList.add("on");
+      var cv = $("codeview");
+      if (cv.scrollHeight > cv.clientHeight){
+        var top = cl.offsetTop - cv.clientHeight / 2;
+        cv.scrollTop = Math.max(0, top);
+      }
+    }
+    if (activeRow) activeRow.classList.remove("active");
+    activeRow = c.tr; activeRow.classList.add("active");
+  }
+
+  function setStatus(cls, msg){
+    var s = $("status"); s.className = "status practice-only" + (cls ? " " + cls : ""); s.textContent = msg;
+  }
+
+  function renderCurrentValsStrip(running, changedCol){
+    var cvEl = $("curvals");
+    cvEl.innerHTML = "";
+    var lbl = document.createElement("span"); lbl.className = "curvals-label"; lbl.textContent = "Current values:";
+    cvEl.appendChild(lbl);
+    var keys = state.cols.filter(function(col){ return running[col] !== undefined; });
+    if (!keys.length){
+      var empty = document.createElement("span"); empty.className = "val-pill empty-note"; empty.textContent = "none yet";
+      cvEl.appendChild(empty);
+    } else {
+      keys.forEach(function(col){
+        var pill = document.createElement("span");
+        pill.className = "val-pill" + (changedCol === col ? " changed" : "");
+        var vn = document.createElement("span"); vn.className = "vn"; vn.textContent = col + " = ";
+        pill.appendChild(vn);
+        pill.appendChild(document.createTextNode(running[col]));
+        cvEl.appendChild(pill);
+      });
+    }
+  }
+
+  /* ---------- Progress, Current Values Strip, Ghosted Cells, Console, Guided Mode ---------- */
+  function updateStateDisplays(){
+    var total = state.cells.length;
+    var done = state.cells.filter(function(c){ return c.done; }).length;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    $("progFill").style.width = pct + "%";
+    $("progress").textContent = done + " of " + total + " boxes done" + (state.revealed ? " (" + state.revealed + " shown)" : "");
+
+    var running = {};
+    Object.keys(state.startVals).forEach(function(k){ running[k] = state.startVals[k]; });
+    var openIdx = firstOpen();
+    var out = "";
+
+    for (var i = 0; i < total; i++){
+      var c = state.cells[i];
+      var showGhosts = c.done || i === openIdx;
+      state.cols.forEach(function(col){
+        var td = c.varTds[col];
+        if (!td) return;
+        td.innerHTML = "";
+        if (showGhosts && running[col] !== undefined){
+          var sp = document.createElement("span");
+          sp.className = "ghost";
+          sp.textContent = running[col];
+          td.appendChild(sp);
+        }
+      });
+      if (c.done){
+        if (c.ev.kind === "set"){
+          running[c.ev.col] = c.ev.label !== c.ev.col ? (c.ev.label + " = " + c.ev.show) : c.ev.show;
+        } else if (c.ev.kind === "out"){
+          out += c.ev.text + (c.ev.nl ? "\n" : "");
+        }
+      }
+    }
+    $("console").textContent = out;
+    renderCurrentValsStrip(running, state.lastChangedCol);
+    updateGuidedUI();
+  }
+
+  function lock(c, how){
+    c.done = true;
+    c.wrap.classList.remove("bad");
+    c.wrap.classList.add(how);
+    c.icon.textContent = how === "ok" ? "✓" : "★";
+    c.icon.setAttribute("aria-label", how === "ok" ? "Correct" : "Shown by app");
+    if (c.ev.kind === "set") state.lastChangedCol = c.ev.col;
+
+    if (c.isCheck){
+      var ans = c.ev.val.v ? "true" : "false";
+      c.val = ans;
+      c.btnTrue.classList.toggle("selected", ans === "true");
+      c.btnFalse.classList.toggle("selected", ans === "false");
+      c.btnTrue.setAttribute("aria-pressed", ans === "true" ? "true" : "false");
+      c.btnFalse.setAttribute("aria-pressed", ans === "false" ? "true" : "false");
+      c.btnTrue.disabled = true;
+      c.btnFalse.disabled = true;
+    } else {
+      c.input.readOnly = true;
+      if (how === "rev") c.input.value = c.ev.kind === "out" ? c.ev.text : c.ev.show;
+    }
+  }
+
+  function firstOpen(){
+    for (var i = 0; i < state.cells.length; i++){ if (!state.cells[i].done) return i; }
+    return -1;
+  }
+
+  function doCheck(){
+    if (!state) return;
+    for (var i = 0; i < state.cells.length; i++){
+      var c = state.cells[i]; if (c.done) continue;
+      var res = checkAnswer(c.ev, getCellValue(c));
+      if (res.empty){
+        updateStateDisplays();
+        setStatus("", i === 0 ? "Fill in row 1 first." : "Looking good so far. Keep going from row " + (i + 1) + ".");
+        highlight(i); focusCell(c); return;
+      }
+      if (res.ok){ lock(c, "ok"); continue; }
+      c.wrap.classList.add("bad");
+      c.icon.textContent = "✗";
+      c.icon.setAttribute("aria-label", "Incorrect");
+      state.attempts[i] = (state.attempts[i] || 0) + 1;
+      updateStateDisplays(); highlight(i); focusCell(c);
+      setStatus("bad", "Row " + (i + 1) + " isn’t right yet. " + res.hint + (state.attempts[i] >= 2 ? " Still stuck? Press Show this answer." : ""));
+      return;
+    }
+    updateStateDisplays();
+    if (firstOpen() < 0){
+      document.querySelectorAll(".cl.on").forEach(function(el){ el.classList.remove("on"); });
+      if (activeRow) activeRow.classList.remove("active");
+      setStatus("ok", "You traced the whole thing! " + (state.revealed ? "The app showed " + state.revealed + " answer" + (state.revealed === 1 ? "" : "s") + ". Press Reset to try it again without help." : "Every box was yours."));
+    }
+  }
+
+  $("check").addEventListener("click", doCheck);
+  $("reveal").addEventListener("click", function(){
+    if (!state) return;
+    var i = firstOpen();
+    while (i >= 0 && checkAnswer(state.cells[i].ev, getCellValue(state.cells[i])).ok){
+      lock(state.cells[i], "ok"); i = firstOpen();
+    }
+    if (i < 0){ updateStateDisplays(); doCheck(); return; }
+    var c = state.cells[i];
+    lock(c, "rev"); state.revealed++;
+    updateStateDisplays(); highlight(i);
+    var nx = firstOpen();
+    setStatus("", "Row " + (i + 1) + " is filled in for you. Read it and make sure you see why, then keep going" + (nx >= 0 ? " from row " + (nx + 1) : "") + ".");
+    if (nx >= 0){ highlight(nx); focusCell(state.cells[nx]); }
+    else setStatus("ok", "That’s the whole trace. The app showed " + state.revealed + " answer" + (state.revealed === 1 ? "" : "s") + ". Press Reset to try it again without help.");
+  });
+
+  /* ---------- Show Me Walkthrough Mode ---------- */
+  function setMode(m){
+    mode = m;
+    document.body.classList.toggle("showmode", m === "show");
+    $("mode-practice").classList.toggle("on", m === "practice");
+    $("mode-practice").setAttribute("aria-pressed", m === "practice" ? "true" : "false");
+    $("mode-show").classList.toggle("on", m === "show");
+    $("mode-show").setAttribute("aria-pressed", m === "show" ? "true" : "false");
+    if (!state) return;
+    if (m === "show"){
+      renderShow();
+    } else {
+      stopPlay();
+      state.cells.forEach(function(c){ c.tr.classList.remove("current", "future"); });
+      document.querySelectorAll(".cl.on").forEach(function(el){ el.classList.remove("on"); });
+      updateStateDisplays();
+      var openIdx = firstOpen();
+      if (openIdx >= 0){ highlight(openIdx); focusCell(state.cells[openIdx]); }
+    }
+  }
+  $("mode-practice").addEventListener("click", function(){ setMode("practice"); });
+  $("mode-show").addEventListener("click", function(){ setMode("show"); });
+
+  function hiLine(line){
+    document.querySelectorAll(".cl.on").forEach(function(el){ el.classList.remove("on"); });
+    var cl = document.getElementById("cl-" + line); if (!cl) return;
+    cl.classList.add("on");
+    var cv = $("codeview");
+    if (cv.scrollHeight > cv.clientHeight) cv.scrollTop = Math.max(0, cl.offsetTop - cv.clientHeight / 2);
+  }
+  function prevValue(k, ev){
+    for (var i = k - 1; i >= 0; i--){
+      var e = state.events[i];
+      if (e.kind === "set" && e.label === ev.label) return e.show;
+    }
+    return state.startVals[ev.label];
+  }
+  function narrate(k){
+    var n = $("narr"); n.innerHTML = "";
+    function add(parts){
+      parts.forEach(function(p){
+        if (typeof p === "string") n.appendChild(document.createTextNode(p));
+        else { var c = document.createElement("code"); c.textContent = p.code; n.appendChild(c); }
+      });
+    }
+    if (k === 0){
+      add(["Press ", {code:"Next step"}, " to run the first line. You can also use the ", {code:"←"}, " / ", {code:"→"}, " arrow keys."]);
+      return;
+    }
+    var ev = state.events[k - 1];
+    if (ev.kind === "set"){
+      var prev = prevValue(k - 1, ev);
+      if (prev === undefined) add(["Line " + ev.line + ": ", {code:ev.label}, " is set to ", {code:ev.show}, "."]);
+      else if (prev === ev.show) add(["Line " + ev.line + ": ", {code:ev.label}, " is set to ", {code:ev.show}, " again. It doesn’t change."]);
+      else add(["Line " + ev.line + ": ", {code:ev.label}, " changes from ", {code:prev}, " to ", {code:ev.show}, "."]);
+    } else if (ev.kind === "check"){
+      var t = ev.val.v, why;
+      if (ev.ctx === "if") why = t ? "so the code inside the if runs." : "so Java skips that part and goes to the else, if there is one.";
+      else why = t ? "so the loop body runs." : "so the loop stops.";
+      add(["Line " + ev.line + " checks ", {code:ev.text}, ". It’s " + (t ? "true" : "false") + ", " + why]);
+    } else {
+      add(["Line " + ev.line + " prints ", {code:ev.text === "" ? "(nothing)" : ev.text}, ev.nl ? " and moves to a new line." : "."]);
+    }
+    if (k === state.events.length) add([" That’s the last step."]);
+  }
+  function renderShow(){
+    if (!state) return;
+    var k = state.step, N = state.events.length;
+    var pct = N ? Math.round((k / N) * 100) : 0;
+    $("progFill").style.width = pct + "%";
+    $("progress").textContent = "Step " + k + " of " + N;
+    $("s-count").textContent = "Step " + k + " of " + N;
+    $("s-back").disabled = k === 0;
+    $("s-next").disabled = k >= N;
+    $("s-all").disabled = k >= N;
+
+    var running = {};
+    Object.keys(state.startVals).forEach(function(col){ running[col] = state.startVals[col]; });
+    var changedCol = null;
+    var out = "";
+
+    state.cells.forEach(function(c, i){
+      c.tr.classList.remove("active");
+      c.tr.classList.toggle("future", i >= k);
+      c.tr.classList.toggle("current", i === k - 1);
+
+      state.cols.forEach(function(col){
+        var td = c.varTds[col];
+        if (!td) return;
+        td.innerHTML = "";
+        if (i < k && running[col] !== undefined){
+          var sp = document.createElement("span");
+          sp.className = "ghost";
+          sp.textContent = running[col];
+          td.appendChild(sp);
+        }
+      });
+
+      if (i < k){
+        var e = c.ev;
+        if (e.kind === "set"){
+          running[e.col] = e.label !== e.col ? (e.label + " = " + e.show) : e.show;
+          if (i === k - 1) changedCol = e.col;
+        } else if (e.kind === "out"){
+          out += e.text + (e.nl ? "\n" : "");
+        }
+      }
+    });
+
+    if (k > 0){
+      hiLine(state.events[k - 1].line);
+      var cur = state.cells[k - 1].tr;
+      if (cur && cur.scrollIntoView) cur.scrollIntoView({block:"nearest", behavior:"smooth"});
+    } else {
+      document.querySelectorAll(".cl.on").forEach(function(el){ el.classList.remove("on"); });
+    }
+
+    narrate(k);
+    renderCurrentValsStrip(running, changedCol);
+    $("console").textContent = out;
+  }
+  function stepTo(k){
+    if (!state) return;
+    state.step = Math.max(0, Math.min(state.events.length, k));
+    renderShow();
+    if (state.step >= state.events.length) stopPlay();
+  }
+  function stopPlay(){
+    if (timer){ clearInterval(timer); timer = null; }
+    $("s-play").textContent = "Play";
+  }
+  $("s-next").addEventListener("click", function(){ stepTo(state.step + 1); });
+  $("s-back").addEventListener("click", function(){ stopPlay(); stepTo(state.step - 1); });
+  $("s-reset").addEventListener("click", function(){ stopPlay(); stepTo(0); });
+  $("s-all").addEventListener("click", function(){ stopPlay(); stepTo(state.events.length); });
+  $("s-play").addEventListener("click", function(){
+    if (timer){ stopPlay(); return; }
+    if (state.step >= state.events.length) stepTo(0);
+    this.textContent = "Pause";
+    timer = setInterval(function(){ stepTo(state.step + 1); }, 1600);
+  });
+  document.addEventListener("keydown", function(e){
+    if (mode !== "show" || !state || $("trace").className.indexOf("show") < 0) return;
+    var tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (e.key === "ArrowRight"){ e.preventDefault(); stepTo(state.step + 1); }
+    else if (e.key === "ArrowLeft"){ e.preventDefault(); stopPlay(); stepTo(state.step - 1); }
+  });
+
+  /* ---------- Auto-load from shareable #p= hash ---------- */
+  var shared = decodeProblem(location.hash);
+  if (shared){
+    startEl.value = shared.start;
+    codeEl.value = shared.code;
+    startBuild();
+  }
+})();
+
+if (typeof module !== "undefined") module.exports = {traceProgram:traceProgram, checkAnswer:checkAnswer, jstr:jstr, show:show, EXAMPLES:EXAMPLES};
+</script>
+</body>
+</html>
