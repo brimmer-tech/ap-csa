@@ -79,8 +79,8 @@ li{margin:.3rem 0}
 
 button{font-family:inherit;font-size:.95rem;padding:8px 14px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
 button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-:root[data-theme="dark"] button.pri, :root:not([data-theme="light"]) button.pri{color:#0F131B}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) button.pri{color:#fff} }
+:root[data-theme="dark"] button.pri{color:#0F131B}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) button.pri{color:#0F131B} }
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* widgets */
@@ -193,6 +193,32 @@ td.vv{font-family:"JetBrains Mono",Menlo,Consolas,monospace}
 .widget pre.code{margin:.4rem 0}
 .widget td pre.code{margin:0;font-size:.8rem;padding:6px 8px}
 
+
+/* share progress for Canvas */
+.share-card{border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:16px 18px;margin:1.1rem 0}
+.share-inputs{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:.6rem 0 1rem}
+.share-inputs label{display:flex;flex-direction:column;gap:4px;font-size:.92rem;color:var(--ink-2);font-weight:600}
+.share-inputs input[type=text]{padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);font-family:inherit;font-size:1rem;min-width:0}
+.share-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:.8rem 0 1rem}
+.share-stat{border:1px solid var(--rule);border-radius:8px;background:var(--paper);padding:9px 11px}
+.share-stat small{display:block;color:var(--ink-2);font-size:.82rem}
+.share-stat b{font-size:1.15rem;color:var(--ink)}
+.share-text{width:100%;min-height:230px;padding:12px;border:1px solid var(--rule);border-radius:8px;background:var(--code-bg);color:var(--code-ink);font-family:"JetBrains Mono",Menlo,Consolas,monospace;font-size:.86rem;line-height:1.5;resize:vertical}
+.share-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.share-msg{font-size:.95rem;font-weight:600;padding:6px 10px;border-radius:6px;display:none}
+.share-msg.show{display:inline-block}
+.share-msg.ok{background:var(--ok-soft);color:var(--ok)}
+.share-msg.warn{background:var(--accent-soft);color:var(--ink);font-weight:400}
+.share-opt{display:flex;gap:8px;align-items:center;font-size:.95rem;margin:.5rem 0 .8rem;cursor:pointer}
+.share-opt input{margin:0}
+.prog .prog-btns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.prog .prog-btns button{margin-top:0;width:100%;font-size:.88rem;padding:7px 10px}
+@media print{
+  nav.side,.share-actions,.share-inputs,.share-opt,button{display:none !important}
+  .wrap{display:block;padding:0}
+  .share-text{background:#fff;color:#111;border:1px solid #999}
+}
+
 </style>
 </head>
 <body>
@@ -215,11 +241,12 @@ td.vv{font-family:"JetBrains Mono",Menlo,Consolas,monospace}
   <a href="#traps">Common traps</a>
   <a href="#vocab">Flashcards</a>
   <a href="#quiz">Quiz</a>
+  <a href="#share">Share progress</a>
   <div class="prog">
     <div>Tracers solved: <b id="pt">0</b>/<span id="ptn">0</span></div>
     <div class="bar"><i id="pbar"></i></div>
     <div>Best quiz score: <b id="pq">—</b></div>
-    <button id="reset" style="margin-top:6px">Reset my progress</button>
+    <div class="prog-btns"><button class="pri" id="jump-share">Copy for Canvas</button><button id="reset">Reset my progress</button></div>
   </div>
 </nav>
 
@@ -1423,6 +1450,43 @@ System.out.println(i);</pre>
   <div class="score" id="scorebox" style="display:none"></div>
   <p><button class="pri" id="grade">Show my score</button> <button id="requiz">Start over</button></p>
 </section>
+
+<section id="share">
+  <h2>Share progress in Canvas</h2>
+  <p class="lead">When you finish reviewing, enter your first name and last initial, then click <b>Copy for Canvas</b> and paste the summary into your Canvas assignment submission box.</p>
+  <div class="share-card">
+    <div class="share-inputs">
+      <label for="stu-first">First name
+        <input type="text" id="stu-first" placeholder="e.g. Jordan" maxlength="30" autocomplete="given-name">
+      </label>
+      <label for="stu-last">Last initial
+        <input type="text" id="stu-last" placeholder="e.g. M" maxlength="2" style="width:92px" autocomplete="family-name">
+      </label>
+    </div>
+
+    <div class="share-stats" aria-label="Progress summary">
+      <div class="share-stat"><small>Tracers solved</small><b id="sh-tracers">0 / 0</b></div>
+      <div class="share-stat"><small>FRQ walkthrough</small><b id="sh-tut">0 / 6</b></div>
+      <div class="share-stat"><small>FRQ self-score</small><b id="sh-frq">0 / 6</b></div>
+      <div class="share-stat"><small>Best quiz score</small><b id="sh-quiz">—</b></div>
+    </div>
+
+    <label class="share-opt">
+      <input type="checkbox" id="sh-inc-frq" checked>
+      <span>Include my typed FRQ code in the pasted report</span>
+    </label>
+
+    <label for="share-text" class="sub" style="display:block;margin-bottom:6px;font-size:.92rem">Preview of what will be pasted into Canvas:</label>
+    <textarea id="share-text" class="share-text" readonly aria-label="Progress report text for Canvas"></textarea>
+
+    <div class="share-actions">
+      <button class="pri" id="copy-canvas">Copy for Canvas</button>
+      <button id="select-canvas">Select all</button>
+      <button id="reset-share">Reset my progress</button>
+      <span id="share-msg" class="share-msg" aria-live="polite"></span>
+    </div>
+  </div>
+</section>
 </main>
 </div>
 
@@ -1435,7 +1499,7 @@ System.out.println(i);</pre>
   var KEY='apcsa-u2-v1';
   function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){ return {}; } }
   function save(st){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
-  var state=load(); state.solved=state.solved||{}; state.best=state.best||null;
+  var state=load(); state.solved=state.solved||{}; if(state.best===undefined) state.best=null;
   function norm(s){ return s.replace(/\s+/g,' ').replace(/\s*\|\s*/g,'|').trim().toLowerCase(); }
 
   // ---------- tracers ----------
@@ -1452,16 +1516,19 @@ System.out.println(i);</pre>
     t.querySelector('.reveal').addEventListener('click',function(){ show(false,'Answer: '+alts[0]); });
     input.addEventListener('keydown',function(e){ if(e.key==='Enter') t.querySelector('.check').click(); });
   });
+  var updateReport=function(){};
   function updateProg(){
     var n=Object.keys(state.solved).length;
     document.getElementById('pt').textContent=n;
     document.getElementById('pbar').style.width=(100*n/tracers.length)+'%';
-    document.getElementById('pq').textContent=state.best==null?'\u2014':state.best+'/'+(Q?Q.length:20);
+    document.getElementById('pq').textContent=state.best==null?'\u2014':state.best+'/'+Q.length;
+    updateReport();
   }
-  updateProg();
-  document.getElementById('reset').addEventListener('click',function(){
+  function resetProgress(){
     if(confirm('Clear your saved progress on this device?')){ state={solved:{},best:null}; save(state); location.reload(); }
-  });
+  }
+  document.getElementById('reset').addEventListener('click',resetProgress);
+  document.getElementById('reset-share').addEventListener('click',resetProgress);
   // ======================================================================
   // Java-style expression evaluator (no eval): ints, doubles, booleans
   // ======================================================================
@@ -1660,7 +1727,7 @@ System.out.println(i);</pre>
         if(L.test===null){ hit=i; state='run'; mark='  <-- runs (no test was true)'; }
         else { var r=L.test(s); tested.push(L.t); if(r){ hit=i; state='run'; mark='  <-- true: this branch runs'; } else { state='no'; mark='  false'; } }
       }
-      html+='<span class="cl '+(state==='run'?'on':state==='skip'?'dim':'')+'">'+L.t+(L.test===null?'':'')+'   { '+L.body+' }'+mark+'</span>';
+      html+='<span class="cl '+(state==='run'?'on':state==='skip'?'dim':'')+'">'+L.t+'   { '+L.body+' }'+mark+'</span>';
     });
     bfcode.innerHTML=html;
     bfres.textContent='grade = "'+['A','B','C','F'][hit]+'". '+(tested.length)+' condition'+(tested.length===1?'':'s')+' tested; every branch after the first true one is skipped, even if its condition would also be true.';
@@ -1742,7 +1809,14 @@ System.out.println(i);</pre>
     stProg=PROGS[parseInt(stp.value,10)];
     stinw.style.display=stProg.param?'inline':'none';
     if(stProg.param){ if(!keep){ stin.value=stProg.param.def; } document.getElementById('stinlab').textContent=stProg.param.label; }
-    var pr=stParam(); if(pr&&pr.err){ stout.textContent=pr.err; return; }
+    var pr=stParam();
+    if(pr&&pr.err){
+      stout.textContent=pr.err;
+      ['stnext','stback','strun','streset'].forEach(function(id){ document.getElementById(id).disabled=true; });
+      return;
+    }
+    document.getElementById('strun').disabled=false;
+    document.getElementById('streset').disabled=false;
     var lines=(typeof stProg.lines==='function')?stProg.lines(pr?pr.v:null):stProg.lines;
     stcode.innerHTML=lines.map(function(l,i){ return '<span class="cl" data-l="'+i+'">'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>'; }).join('');
     stRows=stProg.trace(pr?pr.v:null); stIdx=0; stDraw();
@@ -1900,8 +1974,11 @@ System.out.println(i);</pre>
     var h='<b>'+n+' of '+Q.length+' correct</b>'+(answered<Q.length?' <span class="sub">('+(Q.length-answered)+' unanswered)</span>':'');
     Object.keys(byTopic).forEach(function(t){ var b=byTopic[t]; h+='<div class="topicbar"><span>'+t+'</span><div class="bar"><i style="width:'+(100*b.c/b.n)+'%"></i></div><span style="width:40px">'+b.c+'/'+b.n+'</span></div>'; });
     sb.innerHTML=h; sb.style.display='block';
-    if(state.best==null||n>state.best){ state.best=n; save(state); }
+    if(state.best==null||n>state.best){ state.best=n; }
+    state.lastQuiz={score:n,total:Q.length,answered:answered,byTopic:byTopic};
+    save(state);
     document.getElementById('pq').textContent=state.best+'/'+Q.length;
+    updateReport();
   });
   document.getElementById('requiz').addEventListener('click',buildQuiz);
   document.getElementById('pq').textContent=state.best==null?'\u2014':state.best+'/'+Q.length;
@@ -1913,6 +1990,7 @@ System.out.println(i);</pre>
     var n=0; frqBoxes.forEach(function(b){ if(b.checked) n++; });
     document.getElementById('frqscore').textContent=n+' / '+frqBoxes.length;
     document.getElementById('frqbar').style.width=(100*n/frqBoxes.length)+'%';
+    updateReport();
   }
   frqBoxes.forEach(function(b){
     b.checked=!!state.frq[b.id];
@@ -1927,7 +2005,7 @@ System.out.println(i);</pre>
   });
   document.querySelectorAll('.frq textarea').forEach(function(t){
     if(state.frqText[t.id]) t.value=state.frqText[t.id];
-    t.addEventListener('input',function(){ state.frqText[t.id]=t.value; save(state); });
+    t.addEventListener('input',function(){ state.frqText[t.id]=t.value; save(state); updateReport(); });
   });
 
   // ---------- guided walkthrough ----------
@@ -1938,6 +2016,7 @@ System.out.println(i);</pre>
     tpips.forEach(function(p){ var on=!!state.tut.done[p.dataset.pt]; p.classList.toggle('on',on); if(on) n++; });
     document.getElementById('tptxt').textContent=n+' of 6 points built';
     var sm=document.getElementById('tsum'); if(sm) sm.textContent=n?(n+' of 6 points built'):'Stuck? Open this';
+    updateReport();
   }
   function tShow(i){
     i=Math.max(0,Math.min(tsteps.length-1,i)); state.tut.cur=i; save(state);
@@ -2001,6 +2080,136 @@ System.out.println(i);</pre>
   if(state.tut.open) tut.open=true;
   tut.addEventListener('toggle',function(){ state.tut.open=tut.open; save(state); });
   tDrawPips(); tShow(state.tut.cur||0);
+
+
+  // ---------- share progress for Canvas ----------
+  var stuFirst=document.getElementById('stu-first'),
+      stuLast=document.getElementById('stu-last'),
+      incFrq=document.getElementById('sh-inc-frq'),
+      shareText=document.getElementById('share-text'),
+      shareMsg=document.getElementById('share-msg');
+
+  if(state.stuFirst) stuFirst.value=state.stuFirst;
+  if(state.stuLast) stuLast.value=state.stuLast;
+  if(typeof state.incFrq==='boolean') incFrq.checked=state.incFrq;
+
+  function studentLabel(){
+    var f=(stuFirst.value||'').trim();
+    var l=(stuLast.value||'').trim().replace(/[^A-Za-z]/g,'').charAt(0).toUpperCase();
+    if(f && l) return f+' '+l+'.';
+    if(f) return f;
+    if(l) return l+'.';
+    return '(Name not entered)';
+  }
+
+  updateReport=function(){
+    var solvedN=Object.keys(state.solved).length, totalT=tracers.length;
+    var tutN=0; tpips.forEach(function(p){ if(state.tut.done[p.dataset.pt]) tutN++; });
+    var frqN=0; frqBoxes.forEach(function(b){ if(b.checked) frqN++; });
+    var qTotal=Q.length;
+    var bestTxt=(state.best==null)?'Not taken yet':(state.best+'/'+qTotal+' ('+Math.round(100*state.best/qTotal)+'%)');
+
+    document.getElementById('sh-tracers').textContent=solvedN+' / '+totalT;
+    document.getElementById('sh-tut').textContent=tutN+' / '+tpips.length;
+    document.getElementById('sh-frq').textContent=frqN+' / '+frqBoxes.length;
+    document.getElementById('sh-quiz').textContent=(state.best==null)?'\u2014':(state.best+' / '+qTotal);
+
+    // Group tracers by topic in document order
+    var tOrder=[], tMap={};
+    tracers.forEach(function(t){
+      var tp=t.dataset.topic||'Other';
+      if(!tMap[tp]){ tMap[tp]={done:0,total:0}; tOrder.push(tp); }
+      tMap[tp].total++;
+      if(state.solved[t.dataset.id]) tMap[tp].done++;
+    });
+
+    var now=new Date().toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
+    var lines=[
+      '=== AP CSA Unit 2 (Selection and Iteration) — Progress Report ===',
+      'Student: '+studentLabel(),
+      'Date: '+now,
+      '',
+      'OVERALL PROGRESS',
+      '- Tracers solved: '+solvedN+' / '+totalT+' ('+Math.round(100*solvedN/totalT)+'%)',
+      '- FRQ guided walkthrough: '+tutN+' / '+tpips.length+' points built',
+      '- FRQ self-score (TextTools): '+frqN+' / '+frqBoxes.length,
+      '- Unit quiz best score: '+bestTxt,
+      '',
+      'TRACERS BY TOPIC'
+    ];
+    tOrder.forEach(function(tp){
+      lines.push('  - '+tp+': '+tMap[tp].done+'/'+tMap[tp].total);
+    });
+
+    if(state.lastQuiz && state.lastQuiz.byTopic){
+      var lq=state.lastQuiz;
+      lines.push('');
+      lines.push('MOST RECENT QUIZ BREAKDOWN ('+lq.score+'/'+lq.total+(lq.answered<lq.total?', '+(lq.total-lq.answered)+' unanswered':'')+')');
+      Object.keys(lq.byTopic).forEach(function(k){
+        var b=lq.byTopic[k];
+        lines.push('  - '+k+': '+b.c+'/'+b.n);
+      });
+    }
+
+    var frqParts=[
+      {id:'txt_a',name:'Part (a) digitSum',pts:['fa1','fa2']},
+      {id:'txt_b',name:'Part (b) isPalindrome',pts:['fb1','fb2']},
+      {id:'txt_c',name:'Part (c) printTriangle',pts:['fc1','fc2']}
+    ];
+    lines.push('');
+    lines.push('FRQ PRACTICE (TextTools)');
+    frqParts.forEach(function(p){
+      var pts=(state.frq[p.pts[0]]?1:0)+(state.frq[p.pts[1]]?1:0);
+      var code=(state.frqText[p.id]||'').trim();
+      lines.push('  - '+p.name+': '+pts+'/2 self-score'+(code?' (response typed)':' (blank)'));
+      if(incFrq.checked && code){
+        code.split(/\r?\n/).forEach(function(cl){ lines.push('      '+cl); });
+      }
+    });
+
+    shareText.value=lines.join('\n');
+  };
+
+  function showShareMsg(text,kind){
+    shareMsg.textContent=text;
+    shareMsg.className='share-msg show '+kind;
+  }
+
+  stuFirst.addEventListener('input',function(){ state.stuFirst=stuFirst.value; save(state); updateReport(); });
+  stuLast.addEventListener('input',function(){ state.stuLast=stuLast.value; save(state); updateReport(); });
+  incFrq.addEventListener('change',function(){ state.incFrq=incFrq.checked; save(state); updateReport(); });
+
+  document.getElementById('copy-canvas').addEventListener('click',function(){
+    updateReport();
+    var missingName=!(stuFirst.value||'').trim()||!(stuLast.value||'').trim();
+    function done(){
+      if(missingName) showShareMsg('Copied! Tip: add your first name and last initial above before submitting.', 'warn');
+      else showShareMsg('Copied! Paste into your Canvas assignment.', 'ok');
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(shareText.value).then(done,function(){
+        shareText.focus(); shareText.select(); document.execCommand('copy'); done();
+      });
+    } else {
+      shareText.focus(); shareText.select(); document.execCommand('copy'); done();
+    }
+  });
+
+  document.getElementById('select-canvas').addEventListener('click',function(){
+    shareText.focus(); shareText.select();
+    showShareMsg('Selected! Press Ctrl+C (or Cmd+C) to copy.', 'warn');
+  });
+
+  document.getElementById('jump-share').addEventListener('click',function(){
+    var sec=document.getElementById('share');
+    sec.scrollIntoView({behavior:'smooth'});
+    setTimeout(function(){
+      if(!(stuFirst.value||'').trim()) stuFirst.focus();
+      else document.getElementById('copy-canvas').focus();
+    }, 350);
+  });
+
+  updateProg();
 
   // ---------- nav highlight ----------
   var links=document.querySelectorAll('#nav a'), secs=document.querySelectorAll('main>section');
