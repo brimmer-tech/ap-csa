@@ -73,7 +73,7 @@ li{margin:.3rem 0}
 .tracer .out{padding:0 14px 14px;display:none}
 .tracer .out.show{display:block}
 .verdict{padding:8px 12px;border-radius:6px;margin-bottom:8px;font-weight:600}
-.verdict.ok{background:var(--ok-soft);color:var(--ok)} .verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)} .verdict.bad{background:var(--bad-soft);color:var(--bad)} .verdict.info{background:var(--accent-soft);color:var(--ink)}
 .tracer .out p{margin:.3rem 0}
 .tracer .out pre{border-radius:6px}
 
@@ -1499,21 +1499,48 @@ System.out.println(i);</pre>
   var KEY='apcsa-u2-v1';
   function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){ return {}; } }
   function save(st){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
-  var state=load(); state.solved=state.solved||{}; if(state.best===undefined) state.best=null;
+  var state=load();
+  state.solved=state.solved||{};
+  state.revealed=state.revealed||{};
+  if(state.best===undefined) state.best=null;
+  if(typeof state.quizAttempts!=='number') state.quizAttempts=0;
   function norm(s){ return s.replace(/\s+/g,' ').replace(/\s*\|\s*/g,'|').trim().toLowerCase(); }
+  function tracerMatch(val, alts){
+    var nv=norm(val);
+    return alts.some(function(a){
+      var na=norm(a);
+      if(nv===na) return true;
+      if(/^[a-z]$/.test(na) && nv.replace(/[.)]+$/,'')===na) return true;
+      return false;
+    });
+  }
 
   // ---------- tracers ----------
   var tracers=Array.prototype.slice.call(document.querySelectorAll('.tracer[data-id]'));
   document.getElementById('ptn').textContent=tracers.length;
   tracers.forEach(function(t){
     var id=t.dataset.id, ans=t.dataset.answer, alts=ans.split('~~'), input=t.querySelector('input'), out=t.querySelector('.out'), v=t.querySelector('.verdict');
-    function show(ok,msg){ out.classList.add('show'); v.className='verdict '+(ok?'ok':'bad'); v.textContent=msg; }
-    if(state.solved[id]){ input.value=alts[0]; show(true,'Solved earlier'); }
+    function show(kind,msg){ out.classList.add('show'); v.className='verdict '+kind; v.textContent=msg; }
+    if(state.solved[id]){ input.value=alts[0]; show('ok','Solved earlier'); }
+    else if(state.revealed[id]){ input.value=alts[0]; show('info','Revealed earlier (guided — not counted as solved): '+alts[0]); }
     t.querySelector('.check').addEventListener('click',function(){
-      if(alts.some(function(a){ return norm(input.value)===norm(a); })){ show(true,'Correct'); state.solved[id]=true; save(state); updateProg(); }
-      else show(false,'Not yet. Expected: '+alts[0]);
+      if(tracerMatch(input.value, alts)){
+        if(state.revealed[id] && !state.solved[id]){
+          show('info','Matches the revealed answer (guided — not counted as independently solved).');
+        } else {
+          show('ok','Correct');
+          state.solved[id]=true;
+          save(state);
+          updateProg();
+        }
+      } else {
+        show('bad','Not yet — trace again, or click Show me.');
+      }
     });
-    t.querySelector('.reveal').addEventListener('click',function(){ show(false,'Answer: '+alts[0]); });
+    t.querySelector('.reveal').addEventListener('click',function(){
+      if(!state.solved[id]){ state.revealed[id]=true; save(state); updateProg(); }
+      show('info','Answer: '+alts[0]+(state.solved[id]?'':' (marked as guided)'));
+    });
     input.addEventListener('keydown',function(e){ if(e.key==='Enter') t.querySelector('.check').click(); });
   });
   var updateReport=function(){};
@@ -1525,7 +1552,7 @@ System.out.println(i);</pre>
     updateReport();
   }
   function resetProgress(){
-    if(confirm('Clear your saved progress on this device?')){ state={solved:{},best:null}; save(state); location.reload(); }
+    if(confirm('Clear your saved progress on this device?')){ state={solved:{},revealed:{},best:null,quizAttempts:0}; save(state); location.reload(); }
   }
   document.getElementById('reset').addEventListener('click',resetProgress);
   document.getElementById('reset-share').addEventListener('click',resetProgress);
@@ -1539,7 +1566,9 @@ System.out.println(i);</pre>
       re.lastIndex=pos; m=re.exec(src);
       if(!m){
         if(/^\s*$/.test(src.slice(pos))) break;
-        throw new JErr('compile','Unexpected character “'+src.slice(pos).trim().charAt(0)+'”. Java uses && and || (not and / or).');
+        var badCh=src.slice(pos).trim().charAt(0);
+        if(badCh==='=') throw new JErr('compile','Use == to compare values (= is assignment).');
+        throw new JErr('compile','Unexpected character “'+badCh+'”. Java uses && and || (not and / or).');
       }
       if(m[1]!==undefined) toks.push({k:'num',v:m[1]});
       else if(m[2]!==undefined) toks.push({k:'id',v:m[2]});
@@ -1941,13 +1970,24 @@ System.out.println(i);</pre>
 
   // ---------- quiz ----------
   var Q=[{"t": "Boolean", "s": "What does this print?", "o": ["true", "false", "3", "a compile-time error"], "a": 0, "w": "Integer division gives 7 / 2 = 3, and 7 % 2 = 1. Both comparisons are true, so the && is true.", "c": "int a = 7;\nint b = 2;\nSystem.out.println(a / b == 3 && a % b == 1);"}, {"t": "Boolean", "s": "Which expression is true exactly when the non-negative int n is a multiple of 5?", "o": ["n % 5 == 5", "n / 5 == 0", "n * 5 == 0", "n % 5 == 0"], "a": 3, "w": "A multiple of 5 leaves remainder 0 when divided by 5. A remainder can never equal 5, and n / 5 == 0 is true only for n from 0 to 4.", "m": 1}, {"t": "if", "s": "What is printed?", "o": ["15", "8", "10", "17"], "a": 2, "w": "x > 5 is true, so x becomes 10 and the else-if is skipped, even though x > 7 would also have been true.", "c": "int x = 8;\nif (x > 5)\n{\n    x += 2;\n}\nelse if (x > 7)\n{\n    x += 5;\n}\nSystem.out.println(x);"}, {"t": "if", "s": "What is printed?", "o": ["0", "1", "2", "3"], "a": 2, "w": "These are three separate if statements, so each condition is tested. 7 > 0 and 7 > 5 are true, and 7 > 10 is false: s is 2.", "c": "int n = 7;\nint s = 0;\nif (n > 0)\n{\n    s++;\n}\nif (n > 5)\n{\n    s++;\n}\nif (n > 10)\n{\n    s++;\n}\nSystem.out.println(s);"}, {"t": "Compound", "s": "What does this print?", "o": ["true", "false", "p", "an error"], "a": 1, "w": "! is first, then &&, then ||. !p is false, and q && !q is false, so false || false is false.", "c": "boolean p = true;\nboolean q = false;\nSystem.out.println(!p || q && !q);"}, {"t": "Compound", "s": "What is printed?", "o": ["0", "1", "2", "3"], "a": 1, "w": "Short-circuit evaluation: the first && stops because false is already known, and the || stops because true is already known. Only the third test runs test().", "c": "public static int calls = 0;\n\npublic static boolean test()\n{\n    calls++;\n    return true;\n}\n\n// in main:\nif (false && test()) { }\nif (true || test()) { }\nif (true && test()) { }\nSystem.out.println(calls);"}, {"t": "Equivalence", "s": "Which expression is equivalent to `!(x >= 3 || y < 7)`?", "o": ["x >= 3 && y < 7", "x <= 3 && y > 7", "x < 3 || y >= 7", "x < 3 && y >= 7"], "a": 3, "w": "Apply De Morgan’s law: negate each part (x >= 3 becomes x < 3, y < 7 becomes y >= 7) and change || to &&.", "m": 1}, {"t": "Equivalence", "s": "What does this print?", "o": ["true true", "true false", "false true", "false false"], "a": 2, "w": "== compares references, and these are two different objects. equals compares the characters, which match.", "c": "String s = new String(\"ab\");\nString t = new String(\"ab\");\nSystem.out.println((s == t) + \" \" + s.equals(t));"}, {"t": "while", "s": "What is printed?", "o": ["0", "1", "2", "3"], "a": 3, "w": "i goes 2, 4, 16, 256. The body runs for 2, 4, and 16, which is 3 passes. At 256 the test fails.", "c": "int i = 2;\nint c = 0;\nwhile (i < 100)\n{\n    i = i * i;\n    c++;\n}\nSystem.out.println(c);"}, {"t": "for", "s": "What is printed?", "o": ["5 3 1", "5 4 3 2 1", "5 3", "1 3 5"], "a": 0, "w": "i starts at 5 and drops by 2 while it is at least 1: 5, 3, 1. Next would be -1.", "c": "for (int i = 5; i >= 1; i -= 2)\n{\n    System.out.print(i + \" \");\n}"}, {"t": "for", "s": "How many times does `count++` run?", "o": ["6", "7", "8", "20"], "a": 1, "w": "i takes 0, 3, 6, 9, 12, 15, 18. Next would be 21, which fails the test. That is 7 values.", "c": "int count = 0;\nfor (int i = 0; i < 20; i += 3)\n{\n    count++;\n}"}, {"t": "Algorithms", "s": "What is printed?", "o": ["1", "2", "3", "4"], "a": 1, "w": "The loop looks at the digits 5, 3, 0, 9. The digits greater than 4 are 5 and 9, so count is 2.", "c": "int n = 9035;\nint count = 0;\nwhile (n > 0)\n{\n    if (n % 10 > 4)\n    {\n        count++;\n    }\n    n /= 10;\n}\nSystem.out.println(count);"}, {"t": "Algorithms", "s": "The ints `sum` and `count` hold 10 and 4. Which expression evaluates to 2.5?", "o": ["sum / count", "(double) (sum / count)", "sum / (double) count", "(int) (sum / 4.0)"], "a": 2, "w": "Only sum / (double) count divides with a double operand. The first divides two ints (2), the second converts that 2 to 2.0, and the fourth casts 2.5 to 2.", "m": 1}, {"t": "Strings", "s": "What is printed?", "o": ["2", "3", "4", "5"], "a": 0, "w": "The pair ss appears at indexes 2 and 5, so c is 2.", "c": "String s = \"mississippi\";\nint c = 0;\nfor (int i = 0; i < s.length() - 1; i++)\n{\n    if (s.substring(i, i + 2).equals(\"ss\"))\n    {\n        c++;\n    }\n}\nSystem.out.println(c);"}, {"t": "Strings", "s": "Which line, placed in the loop body, makes `r` the reverse of `w`?", "o": ["r = r + w.substring(i);", "r += w.substring(i, i + 1);", "r = w.substring(i) + r;", "r = w.substring(i, i + 1) + r;"], "a": 3, "w": "Putting each new letter in front of the result builds the string backward: c, then oc, then doc, then edoc. Adding single letters to the end copies the string forward, and the options that use substring(i) add whole endings.", "c": "String w = \"code\";\nString r = \"\";\nfor (int i = 0; i < w.length(); i++)\n{\n    /* missing line */\n}", "m": 1}, {"t": "Strings", "s": "What happens when this code runs?", "o": ["It prints abc and then throws an exception.", "It prints abc.", "It throws an exception before printing anything.", "It does not compile."], "a": 0, "w": "The test uses <=, so i reaches 3. substring(3, 4) is out of range for a 3-letter string, but the first three passes already printed abc.", "c": "String s = \"abc\";\nfor (int i = 0; i <= s.length(); i++)\n{\n    System.out.print(s.substring(i, i + 1));\n}"}, {"t": "Nested", "s": "What is printed?", "o": ["4", "10", "16", "20"], "a": 1, "w": "The inner loop runs 1, 2, 3, then 4 times: 1 + 2 + 3 + 4 = 10.", "c": "int count = 0;\nfor (int i = 1; i <= 4; i++)\n{\n    for (int j = 1; j <= i; j++)\n    {\n        count++;\n    }\n}\nSystem.out.println(count);"}, {"t": "Nested", "s": "What is printed? (A slash marks the end of each line.)", "o": ["XXX / --- / ---", "X-- / X-- / X--", "--X / -X- / X--", "X-- / -X- / --X"], "a": 3, "w": "An X prints only when the row number equals the column number, which is the diagonal from the top left.", "c": "for (int i = 0; i < 3; i++)\n{\n    for (int j = 0; j < 3; j++)\n    {\n        if (i == j)\n        {\n            System.out.print(\"X\");\n        }\n        else\n        {\n            System.out.print(\"-\");\n        }\n    }\n    System.out.println();\n}"}, {"t": "Run-time", "s": "With n equal to 10, which code segment runs `count++` the most times?", "o": ["for (int i = 0; i < n; i++) { count++; }", "for (int i = 0; i < n; i++) { count++; } followed by for (int j = 0; j < n; j++) { count++; }", "for (int i = 0; i < n; i++) { for (int j = 0; j < n; j++) { count++; } }", "for (int i = 0; i < n; i += 2) { count++; }"], "a": 2, "w": "The counts are 10, 20, 100, and 5. Nesting multiplies the work of the loops (10 × 10), while sequential loops only add.", "m": 1}, {"t": "Run-time", "s": "How many times does the loop body run?", "o": ["6", "7", "8", "100"], "a": 1, "w": "i takes 1, 2, 4, 8, 16, 32, 64. Next is 128, which fails the test. That is 7 passes.", "c": "int n = 100;\nint count = 0;\nfor (int i = 1; i < n; i *= 2)\n{\n    count++;\n}\nSystem.out.println(count);"}];
-  var box=document.getElementById('quizbox'), picks={};
-  document.getElementById('qintro').textContent=Q.length+' questions in AP style. Pick an answer to see why; your best score saves.';
+  var box=document.getElementById('quizbox'), picks={}, quizItems=[], quizGraded=false;
+  document.getElementById('qintro').textContent=Q.length+' questions in AP style (questions and answer choices shuffle each attempt). Pick an answer to see why; your best score saves.';
   function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
   function fmt(s){ return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>'); }
+  function shuffleArr(arr){
+    var a=arr.slice();
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=a[i]; a[i]=a[j]; a[j]=tmp; }
+    return a;
+  }
   function buildQuiz(){
-    box.innerHTML=''; picks={};
-    Q.forEach(function(q,i){
+    box.innerHTML=''; picks={}; quizGraded=false;
+    quizItems=shuffleArr(Q).map(function(q){
+      var indexed=shuffleArr(q.o.map(function(txt,idx){ return {txt:txt, ok:idx===q.a}; }));
+      var newAns=0;
+      indexed.forEach(function(item,idx){ if(item.ok) newAns=idx; });
+      return {t:q.t, s:q.s, c:q.c, m:q.m, w:q.w, o:indexed.map(function(item){ return item.txt; }), a:newAns};
+    });
+    quizItems.forEach(function(q,i){
       var d=document.createElement('div'); d.className='qz'+(q.m?' mono':'');
       var h='<div class="stem">'+(i+1)+'. '+fmt(q.s)+'</div>';
       if(q.c) h+='<pre>'+esc(q.c)+'</pre>';
@@ -1965,17 +2005,26 @@ System.out.println(i);</pre>
       box.appendChild(d);
     });
     document.getElementById('scorebox').style.display='none';
+    document.getElementById('grade').disabled=false;
   }
   buildQuiz();
   document.getElementById('grade').addEventListener('click',function(){
-    var n=0, byTopic={};
-    Q.forEach(function(q,i){ byTopic[q.t]=byTopic[q.t]||{n:0,c:0}; byTopic[q.t].n++; if(picks[i]===q.a){ n++; byTopic[q.t].c++; } });
     var sb=document.getElementById('scorebox'), answered=Object.keys(picks).length;
-    var h='<b>'+n+' of '+Q.length+' correct</b>'+(answered<Q.length?' <span class="sub">('+(Q.length-answered)+' unanswered)</span>':'');
+    if(answered===0){
+      sb.innerHTML='<b>Answer at least one question before grading your quiz.</b>';
+      sb.style.display='block';
+      return;
+    }
+    if(answered<quizItems.length && !confirm('You have '+(quizItems.length-answered)+' unanswered question(s). Grade the quiz anyway?')) return;
+    var n=0, byTopic={};
+    quizItems.forEach(function(q,i){ byTopic[q.t]=byTopic[q.t]||{n:0,c:0}; byTopic[q.t].n++; if(picks[i]===q.a){ n++; byTopic[q.t].c++; } });
+    if(!quizGraded){ state.quizAttempts++; quizGraded=true; }
+    var h='<b>'+n+' of '+quizItems.length+' correct</b>'+(answered<quizItems.length?' <span class="sub">('+(quizItems.length-answered)+' unanswered)</span>':'')+' <span class="sub">· Attempt #'+state.quizAttempts+'</span>';
     Object.keys(byTopic).forEach(function(t){ var b=byTopic[t]; h+='<div class="topicbar"><span>'+t+'</span><div class="bar"><i style="width:'+(100*b.c/b.n)+'%"></i></div><span style="width:40px">'+b.c+'/'+b.n+'</span></div>'; });
     sb.innerHTML=h; sb.style.display='block';
+    document.getElementById('grade').disabled=true;
     if(state.best==null||n>state.best){ state.best=n; }
-    state.lastQuiz={score:n,total:Q.length,answered:answered,byTopic:byTopic};
+    state.lastQuiz={score:n,total:quizItems.length,answered:answered,byTopic:byTopic};
     save(state);
     document.getElementById('pq').textContent=state.best+'/'+Q.length;
     updateReport();
@@ -2009,7 +2058,7 @@ System.out.println(i);</pre>
   });
 
   // ---------- guided walkthrough ----------
-  state.tut=state.tut||{cur:0,done:{}}; state.tut.done=state.tut.done||{};
+  state.tut=state.tut||{cur:0,done:{},revealed:{}}; state.tut.done=state.tut.done||{}; state.tut.revealed=state.tut.revealed||{};
   var tut=document.getElementById('tut'), tsteps=tut.querySelectorAll('.tstep'), tpips=tut.querySelectorAll('.pip'), tdots=document.getElementById('tdots');
   function tDrawPips(){
     var n=0;
@@ -2045,13 +2094,20 @@ System.out.println(i);</pre>
     chk.addEventListener('click',function(){
       var good=0;
       blanks.forEach(function(b){ var ok=tBlankOK(b); b.classList.toggle('ok',ok); b.classList.toggle('bad',!ok); if(ok) good++; });
-      if(good===blanks.length){ tSay(fb,step.dataset.win,'ok'); tPoint(step); }
+      if(good===blanks.length){
+        if(step.dataset.pt && state.tut.revealed[step.dataset.pt] && !state.tut.done[step.dataset.pt]){
+          tSay(fb,'All blanks match the shown answer (guided — not counted as an independent point).','info');
+        } else {
+          tSay(fb,step.dataset.win,'ok'); tPoint(step);
+        }
+      }
       else tSay(fb,good+' of '+blanks.length+' blanks are right. Fix the red ones, or press Hint.','bad');
     });
     hint.addEventListener('click',function(){ tSay(fb,step.dataset.hint,'info'); });
     show.addEventListener('click',function(){
+      if(step.dataset.pt && !state.tut.done[step.dataset.pt]){ state.tut.revealed[step.dataset.pt]=true; save(state); updateReport(); }
       blanks.forEach(function(b){ var a=b.dataset.ans; b.value=(a==='@str')?'"Jordan"':a.split('|')[0]; b.classList.remove('bad'); b.classList.add('ok'); });
-      tSay(fb,'Here is the answer. '+step.dataset.win,'info');
+      tSay(fb,'Here is the answer (guided — does not award an independent point). '+step.dataset.win,'info');
     });
     blanks.forEach(function(b){ b.addEventListener('keydown',function(e){ if(e.key==='Enter') chk.click(); }); });
   });
@@ -2071,7 +2127,7 @@ System.out.println(i);</pre>
   document.getElementById('tnext').addEventListener('click',function(){ tShow(state.tut.cur+1); });
   document.getElementById('tstart').addEventListener('click',function(){ var t=document.getElementById('txt_a'); t.scrollIntoView({block:'center'}); t.focus(); });
   document.getElementById('treset').addEventListener('click',function(){
-    state.tut={cur:0,done:{},open:true}; save(state);
+    state.tut={cur:0,done:{},revealed:{},open:true}; save(state);
     tut.querySelectorAll('input.blank').forEach(function(b){ b.value=''; b.classList.remove('ok','bad'); });
     tut.querySelectorAll('.tfb').forEach(function(f){ f.textContent=''; f.className='tfb'; });
     tut.querySelectorAll('.tchoices button').forEach(function(x){ x.classList.remove('ok','bad'); });
@@ -2104,12 +2160,17 @@ System.out.println(i);</pre>
 
   updateReport=function(){
     var solvedN=Object.keys(state.solved).length, totalT=tracers.length;
-    var tutN=0; tpips.forEach(function(p){ if(state.tut.done[p.dataset.pt]) tutN++; });
+    var revN=0; Object.keys(state.revealed).forEach(function(k){ if(state.revealed[k] && !state.solved[k]) revN++; });
+    var tutN=0, tutRevN=0;
+    tpips.forEach(function(p){
+      if(state.tut.done[p.dataset.pt]) tutN++;
+      else if(state.tut.revealed && state.tut.revealed[p.dataset.pt]) tutRevN++;
+    });
     var frqN=0; frqBoxes.forEach(function(b){ if(b.checked) frqN++; });
     var qTotal=Q.length;
-    var bestTxt=(state.best==null)?'Not taken yet':(state.best+'/'+qTotal+' ('+Math.round(100*state.best/qTotal)+'%)');
+    var bestTxt=(state.best==null)?'Not taken yet':(state.best+'/'+qTotal+' ('+Math.round(100*state.best/qTotal)+'%, '+state.quizAttempts+' attempt'+(state.quizAttempts===1?'':'s')+')');
 
-    document.getElementById('sh-tracers').textContent=solvedN+' / '+totalT;
+    document.getElementById('sh-tracers').textContent=solvedN+' / '+totalT+(revN?' (+'+revN+' guided)':'');
     document.getElementById('sh-tut').textContent=tutN+' / '+tpips.length;
     document.getElementById('sh-frq').textContent=frqN+' / '+frqBoxes.length;
     document.getElementById('sh-quiz').textContent=(state.best==null)?'\u2014':(state.best+' / '+qTotal);
@@ -2118,9 +2179,10 @@ System.out.println(i);</pre>
     var tOrder=[], tMap={};
     tracers.forEach(function(t){
       var tp=t.dataset.topic||'Other';
-      if(!tMap[tp]){ tMap[tp]={done:0,total:0}; tOrder.push(tp); }
+      if(!tMap[tp]){ tMap[tp]={done:0,rev:0,total:0}; tOrder.push(tp); }
       tMap[tp].total++;
       if(state.solved[t.dataset.id]) tMap[tp].done++;
+      else if(state.revealed[t.dataset.id]) tMap[tp].rev++;
     });
 
     var now=new Date().toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
@@ -2130,15 +2192,15 @@ System.out.println(i);</pre>
       'Date: '+now,
       '',
       'OVERALL PROGRESS',
-      '- Tracers solved: '+solvedN+' / '+totalT+' ('+Math.round(100*solvedN/totalT)+'%)',
-      '- FRQ guided walkthrough: '+tutN+' / '+tpips.length+' points built',
+      '- Tracers solved independently: '+solvedN+' / '+totalT+' ('+Math.round(100*solvedN/totalT)+'%)'+(revN?' | Guided (Show me): '+revN:''),
+      '- FRQ guided walkthrough: '+tutN+' / '+tpips.length+' independent'+(tutRevN?' ('+tutRevN+' shown)':''),
       '- FRQ self-score (TextTools): '+frqN+' / '+frqBoxes.length,
       '- Unit quiz best score: '+bestTxt,
       '',
       'TRACERS BY TOPIC'
     ];
     tOrder.forEach(function(tp){
-      lines.push('  - '+tp+': '+tMap[tp].done+'/'+tMap[tp].total);
+      lines.push('  - '+tp+': '+tMap[tp].done+'/'+tMap[tp].total+(tMap[tp].rev?' (+'+tMap[tp].rev+' guided)':''));
     });
 
     if(state.lastQuiz && state.lastQuiz.byTopic){
@@ -2181,7 +2243,7 @@ System.out.println(i);</pre>
 
   document.getElementById('copy-canvas').addEventListener('click',function(){
     updateReport();
-    var missingName=!(stuFirst.value||'').trim()||!(stuLast.value||'').trim();
+    var missingName=!(stuFirst.value||'').trim()||!(stuLast.value||'').replace(/[^A-Za-z]/g,'');
     function done(){
       if(missingName) showShareMsg('Copied! Tip: add your first name and last initial above before submitting.', 'warn');
       else showShareMsg('Copied! Paste into your Canvas assignment.', 'ok');
