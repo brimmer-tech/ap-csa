@@ -196,7 +196,7 @@ header{flex-wrap:wrap}
 <body>
 <div class="wrap">
   <header>
-    <div class="logo" id="logo" aria-hidden="true">🐶</div>
+    <div class="logo" id="logo" aria-hidden="true">🧩</div>
     <div><h1>Class Builder</h1><p>Make your own Java class in five steps, then bring it to life.</p></div>
     <div class="hbtns"><button class="btn small" id="words">📖 Words to know</button><button class="btn small" id="restart">↺ Start over</button></div>
   </header>
@@ -231,13 +231,64 @@ const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const low = s => s ? s[0].toLowerCase() + s.slice(1) : s;
 const jstr = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 const fmtD = v => Number.isInteger(v) ? v.toFixed(1) : String(v);
-const STEPS = ['Name', 'Fields', 'Constructor', 'Methods', 'Objects'];
+const STEPS = ['Name', 'Attributes', 'Constructor', 'Methods', 'Objects'];
 const EMOJIS = ['🐶','🐱','🍕','👾','🏠','🚗','📚','🎒','🦄','🐉','🤖','⚽','🎸'];
 const TYPES = {
-  String: 'words or text, like "Rex"',
+  String: 'words or text, like "Hello"',
   int: 'whole numbers, like 3',
   double: 'decimal numbers, like 9.5',
   boolean: 'true or false'
+};
+const SAMPLES = {
+  scratch: {
+    what: 'A <b>class</b> is a blueprint that defines what every object of that kind knows (its <b>attributes</b>) and can do (its <b>methods</b>). Later you’ll use your blueprint to build real <b>objects</b>.',
+    task: 'Pick a sample above, or invent your own class name and emoji below.',
+    suggestions: 'Try building a class like <code>Car</code>, <code>Song</code>, <code>Superhero</code>, <code>Sneaker</code>, or <code>VideoGame</code>—or click any sample above for starter ideas.',
+    placeholder: 'MyClass',
+    attrEx: 'so each object can hold its own values'
+  },
+  Dog: {
+    what: 'A <b>class</b> is a blueprint. A blueprint for a <b>Dog</b> says every dog has a name and an age, but it isn’t a real dog yet. Later you’ll use your blueprint to build real <b>Dog</b> objects.',
+    task: 'Keep <b>Dog</b> or rename it, then press Next to customize its attributes.',
+    suggestions: 'Try adding attributes like <code>String breed</code> or <code>boolean isHungry</code>, or methods like <code>fetch()</code> and <code>takeNap()</code>.',
+    placeholder: 'Dog',
+    attrEx: 'so one can be named "Rex" and another named "Luna"'
+  },
+  Pizza: {
+    what: 'A <b>class</b> is a blueprint. A blueprint for a <b>Pizza</b> says every pizza has a topping and a slice count, but it isn’t a real pizza yet. Later you’ll use it to build real <b>Pizza</b> objects.',
+    task: 'Keep <b>Pizza</b> or rename it, then press Next to customize its attributes.',
+    suggestions: 'Try adding attributes like <code>String size</code>, <code>double price</code>, or <code>boolean extraCheese</code>, or a method like <code>addSlice()</code>.',
+    placeholder: 'Pizza',
+    attrEx: 'so one can be "Pepperoni" with 8 slices and another "Cheese" with 6'
+  },
+  Monster: {
+    what: 'A <b>class</b> is a blueprint. A blueprint for a <b>Monster</b> says every monster has a name, power, and hunger, but it isn’t a real monster yet. Later you’ll build real <b>Monster</b> objects.',
+    task: 'Keep <b>Monster</b> or rename it, then press Next to customize its attributes.',
+    suggestions: 'Try adding attributes like <code>String element</code> or <code>int health</code>, or methods like <code>takeDamage()</code> and <code>battleCry()</code>.',
+    placeholder: 'Monster',
+    attrEx: 'so one can be "Gorg" with power 10 and another "Zuzu" with power 25'
+  },
+  Student: {
+    what: 'A <b>class</b> is a blueprint. A blueprint for a <b>Student</b> says every student has a name, grade, and GPA, but it isn’t a real student yet. Later you’ll build real <b>Student</b> objects.',
+    task: 'Keep <b>Student</b> or rename it, then press Next to customize its attributes.',
+    suggestions: 'Try adding attributes like <code>int credits</code> or <code>boolean honorRoll</code>, or methods like <code>study()</code> and <code>graduate()</code>.',
+    placeholder: 'Student',
+    attrEx: 'so one can be "Maya" in grade 10 and another "Devon" in grade 11'
+  },
+  Book: {
+    what: 'A <b>class</b> is a blueprint. A blueprint for a <b>Book</b> says every book has a title, author, and pages read, but it isn’t a real book yet. Later you’ll build real <b>Book</b> objects.',
+    task: 'Keep <b>Book</b> or rename it, then press Next to customize its attributes.',
+    suggestions: 'Try adding attributes like <code>int totalPages</code> or <code>boolean checkedOut</code>, or a method like <code>bookmark()</code>.',
+    placeholder: 'Book',
+    attrEx: 'so one can be "Dune" with 40 pages read and another "Hatchet" with 12'
+  },
+  House: {
+    what: 'A <b>class</b> is a blueprint. A blueprint for a <b>House</b> says every house has an address, rooms, and lights, but it isn’t a real house yet. Later you’ll build real <b>House</b> objects.',
+    task: 'Keep <b>House</b> or rename it, then press Next to customize its attributes.',
+    suggestions: 'Try adding attributes like <code>String color</code> or <code>double price</code>, or a method like <code>ringDoorbell()</code>.',
+    placeholder: 'House',
+    attrEx: 'so one can be at "12 Oak St" with 5 rooms and another at "88 Elm Ave" with 3'
+  }
 };
 const STORE = 'class-builder-simple-v1';
 
@@ -247,7 +298,9 @@ function starter(key) {
   const s = {step: 0, emoji: '', name: '', fields: [], methods: [], objects: [], log: [], out: [], sig: '', n: 1, tab: 'class', starter: key};
   S = s; nid = () => 'f' + (S.n++);
   const M = (kind, fid, more = {}) => S.methods.push({id: nid(), kind, fieldId: fid, name: '', op: '+', amount: '1', msg: '', ...more});
-  if (key === 'Dog') {
+  if (key === 'scratch') {
+    S.fields = [F('String', 'name')];
+  } else if (key === 'Dog') {
     S.emoji = '🐶'; S.name = 'Dog';
     const n = F('String', 'name'), a = F('int', 'age'); S.fields = [n, a];
     M('get', n.id); M('change', a.id, {name: 'haveBirthday'}); M('talk', '', {name: 'bark', msg: '{name} says Woof!'});
@@ -284,6 +337,20 @@ function load() {
 /* ---------- helpers ---------- */
 const field = id => S.fields.find(f => f.id === id);
 const isNum = t => t === 'int' || t === 'double';
+function sampleInfo() {
+  if (SAMPLES[S.starter]) return SAMPLES[S.starter];
+  if (S.name) {
+    const N = esc(S.name);
+    return {
+      what: `A <b>class</b> is a blueprint. A blueprint for a <b>${N}</b> describes what every ${N} knows (its <b>attributes</b>) and can do (its <b>methods</b>). Later you’ll use your blueprint to build real <b>${N}</b> objects.`,
+      task: `Pick an emoji if you like, then press Next to add attributes for your ${N}.`,
+      suggestions: `Think of 2 or 3 attributes every <b>${N}</b> has (such as a text label, a number, or a true/false state) and 1 or 2 methods it can perform.`,
+      placeholder: 'MyClass',
+      attrEx: `so each ${N} can hold its own values`
+    };
+  }
+  return SAMPLES.scratch;
+}
 function parse(type, raw) {
   const s = String(raw ?? '').trim();
   if (type === 'int') return /^-?\d+$/.test(s) && Math.abs(+s) < 2147483648 ? {v: +s, code: s} : {err: 'a whole number like 3'};
@@ -312,14 +379,14 @@ function stepErrors(i) {
     else if (!/^[A-Z]/.test(S.name)) E.push(`Class names start with a capital letter: ${cap(S.name)}.`);
   }
   if (i === 1) {
-    if (!S.fields.length) E.push('Add at least one field.');
+    if (!S.fields.length) E.push('Add at least one attribute.');
     const seen = new Set();
     S.fields.forEach(f => {
-      if (!f.name) E.push('Every field needs a name.');
+      if (!f.name) E.push('Every attribute needs a name.');
       else if (/\s/.test(f.name)) E.push(`“${f.name}” has a space. Try ${low(f.name.replace(/\s+(.)/g, (m, c) => c.toUpperCase()))}.`);
       else if (!ident(f.name)) E.push(`“${f.name}” isn’t a name Java allows. Use letters and digits, starting with a letter.`);
-      else if (!/^[a-z]/.test(f.name)) E.push(`Field names start with a lowercase letter: ${low(f.name)}.`);
-      else if (seen.has(f.name)) E.push(`Two fields are named ${f.name}.`);
+      else if (!/^[a-z]/.test(f.name)) E.push(`Attribute names start with a lowercase letter: ${low(f.name)}.`);
+      else if (seen.has(f.name)) E.push(`Two attributes are named ${f.name}.`);
       seen.add(f.name);
     });
   }
@@ -336,7 +403,7 @@ function stepErrors(i) {
       if (m.kind === 'change' && f && parse(f.type, m.amount).err) E.push(`${n} needs ${parse(f.type, m.amount).err} as its amount.`);
       if (m.kind === 'talk') {
         const bad = [...m.msg.matchAll(/\{([^}]*)\}/g)].map(x => x[1]).find(x => !S.fields.some(f => f.name === x));
-        if (bad !== undefined) E.push(`${n} uses {${bad}}, but there’s no field with that name.`);
+        if (bad !== undefined) E.push(`${n} uses {${bad}}, but there’s no attribute with that name.`);
       }
     });
   }
@@ -358,7 +425,7 @@ function classLines() {
   const add = (t, sec) => L.push({t, sec});
   add(`public class ${N} {`, 0);
   if (S.fields.length) {
-    add(`${I}// fields: what every ${N} knows`, 1);
+    add(`${I}// attributes: what every ${N} knows`, 1);
     S.fields.forEach(f => add(`${I}private ${f.type} ${f.name || '?'};`, 1));
     add('', 1);
   }
@@ -405,49 +472,52 @@ function hl(line) {
 }
 
 /* ---------- step views ---------- */
-function why(what, task) { return `<div class="why"><p><b>What &amp; why:</b> ${what}</p><p><b>Your task:</b> ${task}</p></div>`; }
+function why(what, task, suggestions = '') {
+  return `<div class="why"><p><b>What &amp; why:</b> ${what}</p><p><b>Your task:</b> ${task}</p>${suggestions ? `<p><b>Suggestions:</b> ${suggestions}</p>` : ''}</div>`;
+}
 function viewName() {
   const starters = [['scratch', '✏️ Start from scratch'], ['Dog', '🐶 Dog'], ['Pizza', '🍕 Pizza'], ['Monster', '👾 Monster'], ['Student', '🎒 Student'], ['Book', '📚 Book'], ['House', '🏠 House']];
   const E = stepErrors(0);
+  const info = sampleInfo();
   return `<h2>Step 1: Name your class</h2>
   <p class="lbl" style="margin-top:0">Pick a starting point</p>
   <div class="starters">${starters.map(([k, l]) => `<button class="chip" data-starter="${k}" aria-pressed="${S.starter === k}">${l}</button>`).join('')}</div>
-  ${why('A <b>class</b> is a blueprint. A blueprint for a dog says every dog has a name and an age, but it isn’t a real dog yet. Later you’ll use your blueprint to build real <b>objects</b>.', 'Give your class a name, and pick an emoji for it.')}
+  ${why(info.what, info.task, info.suggestions)}
   <label class="lbl" for="cname">Class name</label>
-  <input class="in mono${E.length && S.name ? ' bad' : ''}" id="cname" data-k="name" value="${esc(S.name)}" placeholder="Dog" autocomplete="off" spellcheck="false">
+  <input class="in mono${E.length && S.name ? ' bad' : ''}" id="cname" data-k="name" value="${esc(S.name)}" placeholder="${esc(info.placeholder)}" autocomplete="off" spellcheck="false">
   ${E.length && S.name ? `<p class="err">${esc(E[0])}</p>` : '<p class="help">Java rule: start with a capital letter. Use letters and digits, no spaces.</p>'}
   <p class="lbl">Emoji <span style="font-weight:400;color:var(--muted)">(optional, click again to remove)</span></p>
   <div class="emojis">${EMOJIS.map(e => `<button class="emo" data-emoji="${e}" aria-pressed="${S.emoji === e}" aria-label="${e}">${e}</button>`).join('')}<button class="emo" data-noemoji aria-pressed="${!S.emoji}" style="font-size:15px;font-weight:700;width:auto;padding:0 14px">No emoji</button></div>`;
 }
-function viewFields() {
-  const E = stepErrors(1), N = esc(S.name);
-  return `<h2>Step 2: Add fields</h2>
-  ${why(`<b>Fields</b> are what every ${N} knows about itself. Every ${N} gets its own copy, so one can be named Rex and another named Luna.`, 'Add 2 or 3 fields. Pick a type, then give each one a name.')}
+function viewAttributes() {
+  const E = stepErrors(1), N = esc(S.name), info = sampleInfo();
+  return `<h2>Step 2: Add attributes</h2>
+  ${why(`<b>Attributes</b> (also called instance variables) are what every ${N} knows about itself. Every ${N} gets its own copy, ${info.attrEx}.`, 'Add 2 or 3 attributes. Pick a type, then give each one a name.')}
   ${S.fields.map(f => `<div class="frow">
     <select class="in" data-fk="type" data-id="${f.id}" aria-label="Type">${Object.keys(TYPES).map(t => `<option ${t === f.type ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <input class="in mono" data-fk="name" data-id="${f.id}" value="${esc(f.name)}" placeholder="name" aria-label="Field name" autocomplete="off" spellcheck="false">
+    <input class="in mono" data-fk="name" data-id="${f.id}" value="${esc(f.name)}" placeholder="name" aria-label="Attribute name" autocomplete="off" spellcheck="false">
     <button class="x" data-delf="${f.id}" aria-label="Remove ${esc(f.name)}">✕</button></div>`).join('')}
-  <button class="btn small" data-act="addf">+ Add a field</button>
+  <button class="btn small" data-act="addf">+ Add an attribute</button>
   ${E.length && S.fields.length ? `<p class="err">${esc(E[0])}</p>` : ''}
   <div class="types">${Object.entries(TYPES).map(([t, d]) => `<div class="type"><code>${t}</code>: ${esc(d)}</div>`).join('')}</div>`;
 }
 function viewCtor() {
   const E = stepErrors(2), N = esc(S.name);
   return `<h2>Step 3: Write the constructor</h2>
-  ${why(`The <b>constructor</b> runs once, at the moment you build a new ${N}. Its job is to give every field a value.`, 'For each field, choose: do you give it a value when you build the object, or does it always start the same?')}
+  ${why(`The <b>constructor</b> runs once, at the moment you build a new ${N}. Its job is to give every attribute a value.`, 'For each attribute, choose: do you give it a value when you build the object, or does it always start the same?')}
   ${S.fields.map(f => `<div class="crow">
     <span class="fname">${esc(f.type)} ${esc(f.name)}</span>
     <span class="seg"><button data-ctor="${f.id}" data-v="1" aria-pressed="${f.ctor}">I’ll give it</button><button data-ctor="${f.id}" data-v="0" aria-pressed="${!f.ctor}">Starts at…</button></span>
     ${f.ctor ? '' : `<label class="startin">${esc(f.name)} always starts at <input class="in mono" data-start="${f.id}" value="${esc(f.start)}" placeholder="${esc(f.type === 'String' ? '(empty)' : def(f.type))}" autocomplete="off" spellcheck="false"></label>`}
   </div>`).join('')}
   ${E.length ? `<p class="err">${esc(E[0])}</p>` : ''}
-  <p class="help">In the Java code, the constructor says <code>this.${esc(S.fields.find(f => f.ctor)?.name || 'name')}</code>. <code>this</code> means “this object’s own field,” so Java can tell it apart from the value you passed in.</p>`;
+  <p class="help">In the Java code, the constructor says <code>this.${esc(S.fields.find(f => f.ctor)?.name || 'name')}</code>. <code>this</code> means “this object’s own attribute,” so Java can tell it apart from the value you passed in.</p>`;
 }
 function viewMethods() {
   const E = stepErrors(3), N = esc(S.name);
   const has = (k, fid) => S.methods.find(m => m.kind === k && m.fieldId === fid);
   return `<h2>Step 4: Add methods</h2>
-  ${why(`<b>Methods</b> are what a ${N} can do. Fields are private, so code outside the class uses methods to read them (<b>getters</b>), change them (<b>setters</b>), or do something fun.`, 'Turn on a few methods, and make your class say something.')}
+  ${why(`<b>Methods</b> are what a ${N} can do. Attributes are private, so code outside the class uses methods to read them (<b>getters</b>), change them (<b>setters</b>), or do something fun.`, 'Turn on a few methods, and make your class say something.')}
   ${S.fields.map(f => {
     const ch = has('change', f.id);
     return `<div class="mfield"><h3>${esc(f.type)} ${esc(f.name)}</h3><div class="toggles">
@@ -464,7 +534,7 @@ function viewMethods() {
   ${S.methods.filter(m => m.kind === 'talk').map(m => `<div class="talk">
     <div class="sub" style="margin-top:0"><input class="in mono" data-m="name" data-id="${m.id}" value="${esc(m.name)}" aria-label="Method name" spellcheck="false" placeholder="speak"><button class="x" data-delm="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button></div>
     <div class="sub"><input class="in" data-m="msg" data-id="${m.id}" value="${esc(m.msg)}" aria-label="What it prints" placeholder="What should it say?"></div>
-    <div class="ins">Insert a field: ${S.fields.map(f => `<button data-ins="${m.id}" data-f="${esc(f.name)}">{${esc(f.name)}}</button>`).join('')}</div>
+    <div class="ins">Insert an attribute: ${S.fields.map(f => `<button data-ins="${m.id}" data-f="${esc(f.name)}">{${esc(f.name)}}</button>`).join('')}</div>
   </div>`).join('')}
   <button class="btn small" data-act="addtalk">+ Add a talking method</button>
   ${E.length ? `<p class="err">${esc(E[0])}</p>` : ''}`;
@@ -530,14 +600,14 @@ function render(keepFocus = true) {
 
   const fb = firstBad();
   $('#steps').innerHTML = STEPS.map((n, i) => `<li class="${i === S.step ? 'cur' : i < S.step ? 'done' : ''}"><button data-go="${i}" ${i > fb ? 'disabled' : ''} aria-current="${i === S.step ? 'step' : 'false'}"><span class="bar"></span><span class="slabel">${i + 1}. ${n}</span></button></li>`).join('');
-  $('#logo').textContent = S.emoji || (S.name ? S.name[0].toUpperCase() : '?');
-  const views = [viewName, viewFields, viewCtor, viewMethods, viewObjects];
+  $('#logo').textContent = S.emoji || (S.name ? S.name[0].toUpperCase() : '🧩');
+  const views = [viewName, viewAttributes, viewCtor, viewMethods, viewObjects];
   $('#stepCard').innerHTML = views[S.step]();
 
   const E = S.step < 4 ? stepErrors(S.step) : [];
   const st = $('#status');
   if (S.step === 4) { st.className = 'status ok'; st.textContent = S.objects.length ? `${S.objects.length} object${S.objects.length > 1 ? 's' : ''} built from one class` : 'Build your first object!'; }
-  else if (E.length) { st.className = 'status bad'; st.textContent = S.step === 0 && !S.name ? 'Type a class name to continue.' : 'Fix the note below to continue.'; }
+  else if (E.length) { st.className = 'status bad'; st.textContent = S.step === 0 && !S.name ? 'Pick a sample or type a class name to continue.' : 'Fix the note below to continue.'; }
   else { st.className = 'status ok'; st.textContent = 'Looks good! Press Next.'; }
   $('#back').disabled = S.step === 0;
   $('#next').disabled = S.step === 4 || E.length > 0;
@@ -668,16 +738,16 @@ function ask(title, text, yes, fn) {
 const WORDS = [
   ['class', 'A blueprint. It describes what every object of that kind knows and can do.'],
   ['object', 'One real thing built from a class. One class can make many objects.'],
-  ['field', 'A piece of information every object keeps, like a name or an age. Each object has its own copy.'],
-  ['type', 'What kind of value a field holds: String (text), int (whole number), double (decimal), or boolean (true or false).'],
+  ['attribute', 'A piece of information every object keeps (also called an instance variable), like a name or a count. Each object has its own copy.'],
+  ['type', 'What kind of value an attribute holds: String (text), int (whole number), double (decimal), or boolean (true or false).'],
   ['private', 'Only code inside the class can touch it. That’s why we use getters and setters.'],
-  ['constructor', 'Code that runs once, when you build an object. It gives every field its first value.'],
+  ['constructor', 'Code that runs once, when you build an object. It gives every attribute its first value.'],
   ['new', 'The Java word that builds an object by running the constructor.'],
-  ['variable', 'The name you use to talk to an object, like dog1.'],
-  ['method', 'Something an object can do. You call it with a dot, like dog1.bark()'],
-  ['getter', 'A method that hands back a field’s value, like getName().'],
-  ['setter', 'A method that changes a field to a new value, like setAge(5).'],
-  ['this', 'Means “this object’s own.” this.name is the object’s field, not the value passed in.'],
+  ['variable', 'The name you use to talk to an object, like item1.'],
+  ['method', 'Something an object can do. You call it with a dot, like item1.describe().'],
+  ['getter', 'A method that hands back an attribute’s value, like getName().'],
+  ['setter', 'A method that changes an attribute to a new value, like setAge(5).'],
+  ['this', 'Means “this object’s own.” this.name is the object’s attribute, not the value passed in.'],
   ['System.out.println', 'Prints a line of text to the output.']
 ];
 function allCode() {
@@ -709,7 +779,7 @@ document.addEventListener('click', e => {
   if (d.yes !== undefined) { const fn = pending; closeModal(); if (fn) fn(); return; }
   if (t.id === 'restart') return ask('Start over?', 'This clears your class and your objects so you can begin fresh. It can’t be undone.', 'Start over', () => {
     try { localStorage.removeItem(STORE); } catch (er) {}
-    starter('Dog'); render(false); window.scrollTo({top: 0}); toast('Fresh start! Pick a starting point or type a class name.');
+    starter('scratch'); render(false); window.scrollTo({top: 0}); toast('Fresh start! Pick a sample or type a class name.');
   });
   if (t.id === 'words') return modal(`<h2 id="mt">📖 Words to know</h2><dl class="words">${WORDS.map(([w, m]) => `<div><dt>${esc(w)}</dt><dd>${esc(m)}</dd></div>`).join('')}</dl><div class="row"><button class="btn go" data-close>Got it</button></div>`);
   if (t.id === 'back') return goStep(S.step - 1);
@@ -719,8 +789,7 @@ document.addEventListener('click', e => {
   if (d.starter) {
     const go = () => {
       const keep = S.step;
-      if (d.starter === 'scratch') { starter('scratch'); S.fields = [F('String', 'name')]; S.clean = sig(); }
-      else starter(d.starter);
+      starter(d.starter);
       S.step = keep; render(false);
     };
     if (S.starter === d.starter && !dirty()) return;
@@ -730,7 +799,7 @@ document.addEventListener('click', e => {
   if (d.emoji) { S.emoji = S.emoji === d.emoji ? '' : d.emoji; return render(); }
   if (d.noemoji !== undefined) { S.emoji = ''; return render(); }
   if (d.act === 'addf') {
-    const names = new Set(S.fields.map(f => f.name)); let n = 'field', i = 1; while (names.has(n + i)) i++;
+    const names = new Set(S.fields.map(f => f.name)); let n = 'attribute', i = 1; while (names.has(n + i)) i++;
     S.fields.push(F('int', n + i)); render(false);
     const ins = document.querySelectorAll('[data-fk="name"]'); const last = ins[ins.length - 1]; last.focus(); last.select(); return;
   }
@@ -775,7 +844,7 @@ document.addEventListener('keydown', e => {
   else if (e.target.matches('#cname') && !$('#next').disabled) goStep(1);
 });
 
-if (!load()) starter('Dog');
+if (!load()) starter('scratch');
 render(false);
 })();
 </script>
