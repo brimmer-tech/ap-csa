@@ -200,11 +200,12 @@ input[type=range]{accent-color:var(--blue);min-height:44px;width:100%;margin:0}
 
 .printbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .printbar h2{margin:0;font-size:clamp(22px,3vw,28px)}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:14px}
+.fc{overflow-wrap:anywhere}
 .fc h3{margin:0 0 6px;font-size:16px;color:var(--soft);font-weight:600}
 .fc .eq{font-size:19px;font-weight:700;margin:0 0 8px;color:var(--blue);line-height:1.35;font-family:'JetBrains Mono',monospace}
 .fc p{margin:0 0 6px}
-.vars{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 0}.vars td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.vars td:first-child{white-space:nowrap;padding-right:10px;font-family:'JetBrains Mono',monospace;font-size:14px}.vars td.u{color:var(--soft);text-align:right}
+.vars{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 0;table-layout:fixed}.vars td{padding:6px 6px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.vars td:first-child{width:34%;font-family:'JetBrains Mono',monospace;font-size:13px}.vars td:nth-child(2){width:30%}.vars td.u{width:36%;color:var(--soft);text-align:right;font-size:13px}
 .use{font-size:15px;margin:8px 0 0}
 
 .rep-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
@@ -509,7 +510,7 @@ cheat:[
 qs:[
  ()=>{const[a,b]=pick([[7,2],[9,2],[11,3],[14,4],[5,2],[17,5]]);return nq(`In Java, what is the value of <code>${a} / ${b}</code>?`,Math.floor(a/b),'','Both numbers are ints, so Java chops off the decimal (no rounding!).',[`Both ${a} and ${b} are whole numbers (ints)`,`Normal math: ${a} ÷ ${b} = ${(a/b).toFixed(2)}`,`Chop off the decimal part → ${Math.floor(a/b)}`],{diag:x=>Math.abs(x-a/b)<.05?'Remember! int / int chops off the decimal — it does NOT keep .'+(String((a/b).toFixed(2)).split('.')[1])+'.':x===Math.ceil(a/b)?'Java chops off the decimal — it never rounds up!':null})},
  ()=>{const[a,b]=pick([[7,2],[10,3],[14,5],[19,4],[11,4],[8,3]]);return nq(`In Java, what is <code>${a} % ${b}</code>? (the remainder)`,a%b,'','How many slices are left over after sharing '+a+' slices equally among '+b+' friends?',[`${b} goes into ${a} evenly ${Math.floor(a/b)} times (${Math.floor(a/b)*b})`,`Leftover: ${a} − ${Math.floor(a/b)*b} = ${a%b}`,`Answer: ${a%b}`],{diag:x=>x===Math.floor(a/b)?'That\'s a / b (how many each friend gets)! % asks for the LEFTOVER.':null})},
- ()=>{const w=pick(['ROBOT','PIZZA','PLANET','CODING']),a=pick([1,2]),b=a+pick([2,3]);const ans=w.substring(a,b);return mc(`If <code>String s = "${w}";</code>, what does <code>s.substring(${a}, ${b})</code> return?`,`"${ans}"`,[`"${w.substring(a,b+1)}"`,`"${w.substring(a-1,b-1)}"`,`"${w.substring(a-1,b)}"`],'Start counting lockers at 0! Grab from '+a+' and STOP right before '+b+'.',[`Lockers: ${[...w].map((c,i)=>i+'='+c).join(', ')}`,`Start at ${a}, stop before ${b} (so grab lockers ${Array.from({length:b-a},(_,k)=>a+k).join(', ')})`,`Answer: "${ans}"`])},
+ ()=>{const w=pick(['ROBOT','PIZZA','PLANET','CODING','ROCKET','GUITAR']),a=pick([1,2]),b=Math.min(w.length-1,a+pick([2,3]));const ans=w.substring(a,b);return mc(`If <code>String s = "${w}";</code>, what does <code>s.substring(${a}, ${b})</code> return?`,`"${ans}"`,[`"${w.substring(a,b+1)}"`,`"${w.substring(a-1,b-1)}"`,`"${w.substring(a-1,b)}"`],'Start counting lockers at 0! Grab from '+a+' and STOP right before '+b+'.',[`Lockers: ${[...w].map((c,i)=>i+'='+c).join(', ')}`,`Start at ${a}, stop before ${b} (so grab lockers ${Array.from({length:b-a},(_,k)=>a+k).join(', ')})`,`Answer: "${ans}"`])},
  ()=>mc('Which variable declaration will make Java yell (compile error)?','<code>int price = 4.99;</code>',['<code>double price = 4.99;</code>','<code>double age = 12;</code>','<code>String zip = "02186";</code>'],'Check if the value matches the box label!',['4.99 has a decimal dot, so it CANNOT fit inside an int box.','(Putting 12 into a double is fine — Java turns it into 12.0.)']),
  ()=>mc('How should you check if two Strings <code>a</code> and <code>b</code> have the same text?','<code>a.equals(b)</code>',['<code>a == b</code>','<code>a = b</code>','<code>a.same(b)</code>'],'Never use == for Strings in Java!',['Always use a.equals(b) to compare String text.','== only checks if they are the exact same object in memory.']),
  ()=>{const w=pick(['APPLE','MONKEY','SOCCER']);return nq(`If <code>String w = "${w}";</code>, what is the index of the <b>last</b> letter?`,w.length-1,'','Java starts counting at 0, so the last locker is length() - 1.',[`"${w}" has ${w.length} letters`,`Lockers are numbered 0 to ${w.length-1}`,`Last index = ${w.length-1}`],{diag:x=>x===w.length?'Watch out for the off-by-one trap! Since we start at 0, subtract 1 from the length.':null})}]},
@@ -608,11 +609,27 @@ function learn(u){const U=UN[u],i=Math.min(S.st[u],U.steps.length-1),s=U.steps[i
  $$('.dot',main).forEach(b=>b.onclick=()=>go(+b.dataset.j));
  $('#back').onclick=()=>go(i-1);if(last)$('#toP').onclick=()=>{S.m='practice';render()};else $('#next').onclick=()=>go(i+1)}
 
-function practice(u){const U=UN[u];let q,tries,done,guided,li=-1;
+function practice(u){
+ const U=UN[u],MAX_Q=20;
+ let q,tries,done,guided,deck=[],qNum=0,seen=new Set();
  main.innerHTML=`<div class="pgrid"><div class="card" id="qc"></div><aside class="card recipe"><h3>Stuck? Use the 5 steps</h3><ol><li><b>Read slowly:</b> What type of answer does it want?</li><li><b>Trace on paper:</b> Write each variable's box and update it line by line.</li><li><b>Watch for traps:</b> <code>0</code>-based index, <code>int / int</code>, and <code>&lt;</code> vs <code>&lt;=</code>.</li><li><b>Check the cheat sheet</b> if you forget a method name.</li><li><b>Test with tiny numbers</b> like 2 or 3 to be sure.</li></ol><div class="scrow"><p class="score" id="sc"></p><button class="btn ghost sm" id="rst">Reset score</button></div></aside></div>`;
  const score=()=>{const[r,n]=S.sc[u];$('#sc').textContent=n?`This unit: ${r}/${n} right. ${r/n>=.8?'You\'re crushing it!':'Keep going, every try helps.'}`:'Your score for this unit will show up here.';$('#rst').disabled=!n;updateTiles()};
- $('#rst').onclick=()=>{S.sc[u]=[0,0];save();score()};
- const next=()=>{let i;do{i=Math.floor(Math.random()*U.qs.length)}while(U.qs.length>1&&i===li);li=i;q=U.qs[i]();tries=0;done=false;guided=false;draw()};
+ $('#rst').onclick=()=>{S.sc[u]=[0,0];save();score();qNum=0;deck=[];seen.clear();next()};
+ const refillDeck=()=>{deck=U.qs.map((_,i)=>i).sort(()=>Math.random()-.5)};
+ const next=()=>{
+  if(qNum>=MAX_Q){
+   const[r,n]=S.sc[u];
+   $('#qc').innerHTML=`<h2>Session Complete! 🎉</h2><p class="say good">You finished all <b>${MAX_Q}</b> practice questions for <b>${U.frq?'FRQ Dummy Guide':'Unit '+(u+1)+': '+U.name}</b>.</p><p class="note">Current unit score: <b>${r}/${n}</b></p><div class="btns"><button class="btn" id="again">Practice 20 more</button><button class="btn warn" id="toRep">View Turn-in Report →</button></div>`;
+   $('#again').onclick=()=>{qNum=0;deck=[];seen.clear();next()};
+   $('#toRep').onclick=()=>{S.m='report';render()};
+   return;
+  }
+  if(!deck.length)refillDeck();
+  let idx=deck.pop(),candidate=U.qs[idx](),guard=0;
+  while(seen.has(candidate.q)&&guard<12){candidate=U.qs[idx]();guard++}
+  seen.add(candidate.q);
+  q=candidate;qNum++;tries=0;done=false;guided=false;draw();
+ };
  const fb=(c,t)=>{$('#fb').innerHTML=`<p class="fb ${c}">${t}</p>`};
  const how=(fromBtn)=>{if(fromBtn&&!done){guided=true;fb('info','Guided mode — study the steps below. This one won\'t count toward your score.')}$('#hx').innerHTML=`<div class="how"><b>How to solve it</b><ol>${q.st.map(s=>`<li>${s}</li>`).join('')}</ol></div>`};
  const drawSteps=()=>{const sp=$('#sp');if(sp.innerHTML){sp.innerHTML='';return}
@@ -621,7 +638,7 @@ function practice(u){const U=UN[u];let q,tries,done,guided,li=-1;
    if(isNaN(val)){pf.className='pfb bad';pf.textContent='Type a number.';return}
    if(close(val,pt.ans)){pf.className='pfb good';pf.textContent=`✓ Yes! (${pt.ans})`;if(idx===q.parts.length-1&&$('#ai'))$('#ai').value=pt.ans}
    else{pf.className='pfb bad';pf.textContent='Not quite — trace that step again.'}})};
- const draw=()=>{$('#qc').innerHTML=`<p class="qn">Practice question</p><div class="qt">${q.q}</div>${q.type==='mc'?`<div class="choices">${q.c.map((c,i)=>`<button class="choice" data-i="${i}"><span class="ck">${i+1}.</span><span>${c}</span></button>`).join('')}</div>`:`<form class="ans" id="af"><input type="text" inputmode="decimal" id="ai" aria-label="Your answer" autocomplete="off"><span class="u">${q.u}</span><button class="btn">Check</button></form><div id="sp"></div>`}<div id="fb" aria-live="polite"></div><div class="btns"><button class="btn warn sm" id="hb">Hint</button>${q.parts?'<button class="btn ghost sm" id="bb">Break it into steps</button>':''}<button class="btn ghost sm" id="sb">Show me how</button><button class="btn" id="nb">Next question →</button></div><div id="hx" aria-live="polite"></div><p class="note kbd">Shortcuts: ${q.type==='mc'?'press 1–4 to pick · ':''}press Enter after checking for next question.</p>`;
+ const draw=()=>{$('#qc').innerHTML=`<p class="qn">Practice question ${qNum} of ${MAX_Q}</p><div class="qt">${q.q}</div>${q.type==='mc'?`<div class="choices">${q.c.map((c,i)=>`<button class="choice" data-i="${i}"><span class="ck">${i+1}.</span><span>${c}</span></button>`).join('')}</div>`:`<form class="ans" id="af"><input type="text" inputmode="decimal" id="ai" aria-label="Your answer" autocomplete="off"><span class="u">${q.u}</span><button class="btn">Check</button></form><div id="sp"></div>`}<div id="fb" aria-live="polite"></div><div class="btns"><button class="btn warn sm" id="hb">Hint</button>${q.parts?'<button class="btn ghost sm" id="bb">Break it into steps</button>':''}<button class="btn ghost sm" id="sb">Show me how</button><button class="btn" id="nb">${qNum>=MAX_Q?'Finish →':'Next question →'}</button></div><div id="hx" aria-live="polite"></div><p class="note kbd">Shortcuts: ${q.type==='mc'?'press 1–4 to pick · ':''}press Enter after checking for next question.</p>`;
   $('#hb').onclick=()=>{$('#hx').innerHTML=`<div class="hint"><b>Hint:</b> ${q.h}</div>`};
   if(q.parts)$('#bb').onclick=drawSteps;
   $('#sb').onclick=()=>how(true);$('#nb').onclick=next;
